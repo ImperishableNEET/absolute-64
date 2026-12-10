@@ -7,9 +7,29 @@
   const screen = byId("screen");
   const context = screen.getContext("2d", { alpha: false });
   const ledGrid = byId("led-grid");
-  const leds = Array.from({ length: 64 }, () => {
+  // Centers measured on the square photographic atlas. Rows 0–1 are the
+  // unpowered lenses, and rows 2–3 are their powered counterparts.
+  const lensX = [163, 471, 779, 1088];
+  const lensY = [171, 477, 784, 1090];
+  const atlasPosition = center => `${100 * (center - 148) / (1254 - 296)}%`;
+  const leds = Array.from({ length: 64 }, (_, index) => {
     const led = document.createElement("span");
     led.className = "led";
+    const sample = (index + 3 * (index >> 3)) % 8;
+    const x = atlasPosition(lensX[sample & 3]);
+    const row = sample >> 2;
+    const spread = index * 29 % 64 / 63;
+    led.style.setProperty("--lens-off", `${x} ${atlasPosition(lensY[row])}`);
+    led.style.setProperty("--lens-on", `${x} ${atlasPosition(lensY[row + 2])}`);
+    led.style.setProperty("--lamp-x", `${(index * 13 % 17 - 8) / 12}px`);
+    led.style.setProperty("--lamp-y", `${(index * 19 % 13 - 6) / 12}px`);
+    led.style.setProperty("--lamp-turn", `${index * 11 % 29 - 14}deg`);
+    led.style.setProperty("--lamp-size", String(.95 + (index * 7 % 19) / 190));
+    led.style.setProperty("--lamp-hue", `${index * 11 % 9 - 4}deg`);
+    led.style.setProperty("--lamp-plastic", String(.73 + (index * 5 % 17) / 65));
+    led.style.setProperty("--lamp-output", String(.82 + spread * .36));
+    led.style.setProperty("--lamp-cycle", `${1.9 + (index * 37 % 61) / 15}s`);
+    led.style.setProperty("--lamp-delay", `-${(index * 53 % 83) / 20}s`);
     return led;
   });
   const hueSlider = byId("led-hue");
@@ -48,11 +68,9 @@
     const hue = hueSlider.valueAsNumber;
     const brightness = brightnessSlider.valueAsNumber;
     const level = brightness / 100;
-    ledGrid.style.setProperty("--led-hue", String(hue));
-    ledGrid.style.setProperty("--led-core-light", `${35 + level * 51}%`);
-    ledGrid.style.setProperty("--led-face-light", `${24 + level * 44}%`);
-    ledGrid.style.setProperty("--led-edge-light", `${15 + level * 28}%`);
-    ledGrid.style.setProperty("--led-glow-alpha", String(.75 * level));
+    ledGrid.style.setProperty("--led-hue", `${hue}deg`);
+    ledGrid.style.setProperty("--led-exposure", String(.34 + .98 * level));
+    ledGrid.style.setProperty("--led-glow", String(.78 * level));
     byId("led-hue-value").value = `${hue}°`;
     byId("led-brightness-value").value = `${brightness}%`;
   }
@@ -112,7 +130,7 @@
     paused = powered && value;
     if (paused) speaker.stop();
     byId("pause").setAttribute("aria-pressed", String(paused));
-    byId("pause").textContent = paused ? "RUN" : "PAUSE";
+    byId("pause").textContent = paused ? "Run" : "Pause";
     byId("step").disabled = !powered || !paused || !rom;
     nextPulse = undefined;
     clearInput();
@@ -136,8 +154,7 @@
       speaker.unlock();
       machine.boot(rom);
     }
-    byId("instructions").textContent = rom?.manual ??
-      "Select a cartridge to play. With the slot empty, the screen displays the register directly.";
+    byId("instructions").textContent = rom?.manual ?? "Select a cartridge to start.";
     byId("allocation").textContent = rom ?
       `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
       "The empty slot displays each bit as one pixel.";
@@ -150,6 +167,10 @@
     setPower(cartridge ? true : powered);
     if (rom) {
       screen.focus({ preventScroll: true });
+      const bounds = screen.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+        screen.closest(".deck").scrollIntoView({ block: "start" });
+      }
       announce(`${rom.title} inserted. ${rom.manual}`);
       speaker.play(88);
     } else {
@@ -182,17 +203,9 @@
     thumbnail.height = 8;
     thumbnail.setAttribute("aria-hidden", "true");
     paint(thumbnail.getContext("2d"), cartridge.video(cartridge.boot));
-    const caption = document.createElement("span");
     const title = document.createElement("strong");
     title.textContent = cartridge.title;
-    const genre = document.createElement("small");
-    genre.textContent = cartridge.genre;
-    caption.append(title, genre);
-    const arrow = document.createElement("span");
-    arrow.className = "arrow";
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "▶";
-    button.append(thumbnail, caption, arrow);
+    button.append(thumbnail, title);
     button.addEventListener("click", () => insert(cartridge));
     slots.set(cartridge, button);
     byId("slots").append(button);
@@ -215,7 +228,7 @@
     speaker.setEnabled(!speaker.enabled);
     const button = event.currentTarget;
     button.setAttribute("aria-pressed", String(speaker.enabled));
-    button.textContent = speaker.enabled ? "SOUND ON" : "SOUND OFF";
+    button.textContent = speaker.enabled ? "Sound on" : "Sound off";
     speaker.play(76);
   });
   byId("pause").addEventListener("click", () => setPaused(!paused));
@@ -243,7 +256,7 @@
   byId("video-mode").addEventListener("click", () => {
     raw = !raw;
     byId("video-mode").setAttribute("aria-pressed", String(raw));
-    byId("video-mode").textContent = raw ? "VIEW CARTRIDGE VIDEO" : "VIEW RAW RAM";
+    byId("video-mode").textContent = raw ? "Cartridge video" : "View raw RAM";
     draw();
   });
   hueSlider.addEventListener("input", tuneDisplay);
