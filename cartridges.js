@@ -253,6 +253,8 @@
     title: "Brick Breaker",
     genre: "ARCADE",
     boot: breakoutBoot[0],
+    icon: line(1, 0, 5, false) | pixel(1, 1) | pixel(2, 1) |
+      pixel(5, 1) | pixel(6, 1) | pixel(5, 4) | line(1, 7, 3, false),
     layout: breakoutRAM,
     modeLabels: Object.freeze(["Fixed wall", "Shifting wall"]),
     resetModeOnInsert: true,
@@ -382,5 +384,138 @@
     readout: word => `POPULATION ${population(word)}  ·  Z ADVANCES GENERATION`
   });
 
-  globalThis.A64_LIBRARY = Object.freeze([pong, snake, breakout, life]);
+  const WELL_WIDTH = 5;
+  const WELL_HEIGHT = 8;
+  const FULL_ROW = (1n << BigInt(WELL_WIDTH)) - 1n;
+  // Three-by-three masks, indexed by piece and rotation. The cartridge's
+  // fixed sequence includes dominoes, straight and bent triples, and plugs.
+  const DROP_SHAPES = Object.freeze([
+    0o003, 0o011, 0o003, 0o011,
+    0o007, 0o111, 0o007, 0o111,
+    0o031, 0o013, 0o023, 0o032,
+    0o001, 0o001, 0o001, 0o001
+  ]);
+  const DROP_SEQUENCE = Object.freeze([
+    0, 2, 1, 2, 0, 3, 1, 0, 2, 2, 3, 1, 0, 1, 2, 0,
+    3, 2, 0, 1, 1, 2, 0, 3, 2, 1, 0, 2, 3, 1, 2, 0
+  ]);
+  const dropRAM = fields({
+    board: 40, x: 3, y: 3, piece: 2, rotation: 2, divider: 2,
+    sequence: 5, cleared: 4, gameOver: 1, initialized: 1, overdrive: 1
+  });
+  const dropBoot = Object.freeze([0, 1].map(overdrive => dropRAM.pack({
+    x: 1, piece: DROP_SEQUENCE[0], initialized: 1, overdrive
+  })));
+
+  function dropFootprint(piece, rotation, x, y) {
+    const shape = DROP_SHAPES[piece * 4 + rotation];
+    let footprint = 0n;
+    for (let i = 0; i < 9; i++) {
+      if (!(shape & (1 << i))) continue;
+      const column = x + i % 3;
+      const row = y + Math.floor(i / 3);
+      if (column < 0 || column >= WELL_WIDTH || row >= WELL_HEIGHT) return 0n;
+      footprint |= 1n << BigInt(row * WELL_WIDTH + column);
+    }
+    return footprint;
+  }
+
+  function lockDropPiece(s, board, footprint) {
+    let compacted = 0n;
+    let destination = WELL_HEIGHT - 1;
+    const filled = board | footprint;
+    for (let y = WELL_HEIGHT - 1; y >= 0; y--) {
+      const row = (filled >> BigInt(y * WELL_WIDTH)) & FULL_ROW;
+      if (row === FULL_ROW) continue;
+      compacted |= row << BigInt(destination * WELL_WIDTH);
+      destination--;
+    }
+    s.board = compacted;
+    s.cleared = Math.min(15, s.cleared + destination + 1);
+    s.sequence = (s.sequence + 1) & 31;
+    s.piece = DROP_SEQUENCE[s.sequence];
+    s.x = 1;
+    s.y = 0;
+    s.rotation = 0;
+    s.gameOver = Number(Boolean(compacted & dropFootprint(s.piece, 0, s.x, s.y)));
+    return dropRAM.pack(s);
+  }
+
+  const blockDrop = Object.freeze({
+    id: "block-drop",
+    title: "Block Drop",
+    boot: dropBoot[0],
+    icon: pixel(4, 1) | pixel(4, 2) | pixel(5, 2) |
+      pixel(1, 5) | line(1, 6, 2, false) | line(1, 7, 5, false),
+    layout: dropRAM,
+    modeLabels: Object.freeze(["Standard", "Overdrive"]),
+    manual: "Use ← / → to move, ↑ to turn, ↓ to fall faster, and Z to drop. Fill rows across the five-column well.",
+    alternateManual: "Gravity runs twice as fast. Use ← / → to move, ↑ to turn, ↓ to fall faster, and Z to drop.",
+    mode(word) { return dropRAM.unpack(word).overdrive; },
+    restart(word) { return dropBoot[this.mode(word)]; },
+    next(word, held, pressed) {
+      const s = dropRAM.unpack(word);
+      if ((pressed & I.mode) || !s.initialized) return dropBoot[switchPosition(held)];
+      if (s.gameOver) return pressed & I.a ? this.restart(word) : word;
+      const board = BigInt(s.board);
+      const fits = (x, y, rotation) => {
+        const footprint = dropFootprint(s.piece, rotation, x, y);
+        return footprint !== 0n && !(board & footprint);
+      };
+      if (!fits(s.x, s.y, s.rotation)) return dropRAM.pack({ ...s, gameOver: 1 });
+
+      const slide = axis(held | pressed, I.right, I.left);
+      if (slide && fits(s.x + slide, s.y, s.rotation)) s.x += slide;
+      if (pressed & I.up) {
+        const rotation = (s.rotation + 1) & 3;
+        const offset = [0, -1, 1].find(offset => fits(s.x + offset, s.y, rotation));
+        if (offset !== undefined) {
+          s.x += offset;
+          s.rotation = rotation;
+        }
+      }
+      if (pressed & I.a) {
+        while (fits(s.x, s.y + 1, s.rotation)) s.y++;
+      } else {
+        s.divider++;
+        if (!((held | pressed) & I.down) && s.divider < (s.overdrive ? 2 : 4)) return dropRAM.pack(s);
+        if (fits(s.x, s.y + 1, s.rotation)) {
+          s.divider = 0;
+          s.y++;
+          return dropRAM.pack(s);
+        }
+      }
+      s.divider = 0;
+      return lockDropPiece(s, board, dropFootprint(s.piece, s.rotation, s.x, s.y));
+    },
+    note(before, after) {
+      const old = dropRAM.unpack(before);
+      const s = dropRAM.unpack(after);
+      if (!old.initialized || !s.initialized || old.gameOver) return;
+      if (s.gameOver) return 49;
+      if (s.sequence === ((old.sequence + 1) & 31)) {
+        const size = population(BigInt(DROP_SHAPES[old.piece * 4 + old.rotation]));
+        return population(BigInt(s.board)) < population(BigInt(old.board)) + size ? 91 : 64;
+      }
+    },
+    video(word) {
+      const s = dropRAM.unpack(word);
+      if (!s.initialized) return 0n;
+      const active = s.gameOver ? 0n : dropFootprint(s.piece, s.rotation, s.x, s.y);
+      const board = BigInt(s.board) | active;
+      let image = pixel(0, 0) | pixel(6, 0) | pixel(0, 7) | pixel(6, 7);
+      for (let y = 0; y < WELL_HEIGHT; y++) {
+        const row = (board >> BigInt(y * WELL_WIDTH)) & FULL_ROW;
+        image |= row << BigInt(y * 8 + 1);
+      }
+      return image;
+    },
+    readout(word) {
+      const s = dropRAM.unpack(word);
+      if (!s.initialized) return "REGISTER CLEARED";
+      return `ROWS ${s.cleared}/15  ·  ${s.gameOver ? "STACK JAM · Z TO RESTART" : "IN PLAY"}`;
+    }
+  });
+
+  globalThis.A64_LIBRARY = Object.freeze([pong, snake, blockDrop, breakout, life]);
 })();

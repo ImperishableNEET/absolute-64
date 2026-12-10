@@ -221,7 +221,7 @@
     thumbnail.width = 8;
     thumbnail.height = 8;
     thumbnail.setAttribute("aria-hidden", "true");
-    paint(thumbnail.getContext("2d"), cartridge.video(cartridge.boot));
+    paint(thumbnail.getContext("2d"), cartridge.icon ?? cartridge.video(cartridge.boot));
     const title = document.createElement("strong");
     title.textContent = cartridge.title;
     button.append(thumbnail, title);

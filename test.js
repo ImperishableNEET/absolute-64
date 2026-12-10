@@ -6,7 +6,7 @@ require("./machine.js");
 require("./cartridges.js");
 
 const { INPUT, WORD_MASK, createMachine, fields, pixel, population } = A64;
-const [pong, snake, breakout, life] = A64_LIBRARY;
+const [pong, snake, blockDrop, breakout, life] = A64_LIBRARY;
 
 test("there is one writable 64-bit word for CPU, video, and manual edits", () => {
   const hardware = createMachine();
@@ -135,6 +135,51 @@ test("Wraparound Snake crosses an edge and preserves its mode within 64 bits", (
   assert.equal(hardware.word, wrapBoot);
   hardware.clock(snake, 0, INPUT.mode);
   assert.equal(hardware.word, snake.boot);
+});
+
+test("Block Drop rotates, stays inside the well, and uses its gravity mode", () => {
+  const hardware = createMachine();
+  const { layout } = blockDrop;
+  assert.equal(layout.bits, 64);
+  hardware.boot(blockDrop);
+  hardware.clock(blockDrop, INPUT.left, INPUT.up);
+  assert.equal(layout.unpack(hardware.word).rotation, 1);
+  assert.ok(hardware.video(blockDrop) & pixel(1, 1), "domino is vertical");
+  hardware.clock(blockDrop, INPUT.left);
+  assert.equal(layout.unpack(hardware.word).x, 0);
+  assert.equal(layout.unpack(hardware.word).y, 0);
+  hardware.clock(blockDrop);
+  hardware.clock(blockDrop);
+  assert.equal(layout.unpack(hardware.word).y, 1);
+  hardware.clock(blockDrop, INPUT.mode, INPUT.mode);
+  hardware.clock(blockDrop, INPUT.mode);
+  hardware.clock(blockDrop, INPUT.mode);
+  assert.equal(layout.unpack(hardware.word).y, 1);
+  assert.equal(blockDrop.mode(hardware.word), 1);
+});
+
+test("Block Drop clears multiple rows on one drop and compacts cells above them", () => {
+  const { layout } = blockDrop;
+  const before = layout.pack({
+    board: (0b11110n << 35n) | (0b11110n << 30n),
+    piece: 1, rotation: 1, initialized: 1, cleared: 14
+  });
+  const after = blockDrop.next(before, 0, INPUT.a);
+  const s = layout.unpack(after);
+  assert.equal(s.board, 2 ** 35);
+  assert.equal(s.cleared, 15);
+  assert.equal(s.piece, 2);
+  assert.equal(s.sequence, 1);
+  assert.equal(blockDrop.note(before, after), 91, "clear sound works at the score cap");
+});
+
+test("Block Drop detects a blocked spawn and restarts in the selected mode", () => {
+  const { layout } = blockDrop;
+  const before = layout.pack({ board: 2, x: 3, y: 6, initialized: 1, overdrive: 1 });
+  const after = blockDrop.next(before, 0, INPUT.a);
+  assert.equal(layout.unpack(after).gameOver, 1);
+  assert.match(blockDrop.readout(after), /STACK JAM/);
+  assert.equal(blockDrop.next(after, 0, INPUT.a), blockDrop.restart(before));
 });
 
 test("Brick Breaker launches, breaks bricks, and loses lives on paddle misses", () => {

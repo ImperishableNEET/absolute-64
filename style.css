@@ -64,20 +64,21 @@ button:disabled { cursor: default; opacity: .52; }
 .cabinet-badge {
   position: absolute;
   left: 48.9%;
-  top: 78%;
-  width: 33%;
-  height: 5%;
+  top: 78.15%;
+  width: 32.5%;
+  height: 4.75%;
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  border: 1px solid #161719;
-  border-radius: 3px;
-  background: linear-gradient(165deg, #363638, #202022 76%);
-  box-shadow: inset 0 1px #ffffff36, 0 1px 2px #08080a;
-  color: #b7cddc;
-  font: italic 900 clamp(10px, 4.8cqi, 24px)/1 "Segoe UI", sans-serif;
-  letter-spacing: -.035em;
-  text-shadow: 0 1px #11191f;
+  border-radius: 2px;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 97% 100%, 3% 100%, 0 82%);
+  background: linear-gradient(#18171930, #211f22a8),
+    url("assets/absolute64-cabinet.webp") center 93% / 307.7% 2105% no-repeat;
+  box-shadow: inset 0 1px #ffffff18, inset 0 -1px #111013a6;
+  color: #adc2d1;
+  font: italic 800 clamp(10px, 4.3cqi, 22px)/1 "Segoe UI", sans-serif;
+  letter-spacing: .005em;
+  text-shadow: 0 1px #101518;
   text-transform: uppercase;
   pointer-events: none;
 }
@@ -204,10 +205,10 @@ canvas { display: block; image-rendering: pixelated; }
 }
 .dpad-center {
   grid-area: center;
-  border: 1px solid #111013;
+  border: 1px solid #141317c2;
   border-radius: 2px;
-  background: linear-gradient(155deg, #ffffff0f, #0000002e);
-  box-shadow: inset 0 1px #ffffff20, 0 0 1px #020204;
+  background: linear-gradient(155deg, #ffffff07, #00000018);
+  box-shadow: inset 0 1px #ffffff12;
 }
 .dpad button {
   min-width: 0;

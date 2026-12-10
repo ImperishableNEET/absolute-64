@@ -8,7 +8,7 @@
 
 Absolute 64 is a fantasy tabletop arcade with a single 64-bit register. The register is its RAM, VRAM, and save memory. The native display is 8 × 8, with one on/off lamp per pixel.
 
-Open [index.html](index.html) in a modern browser. The console and four cartridges run offline with no dependencies.
+Open [index.html](index.html) in a modern browser. The console and five cartridges run offline with no dependencies.
 
 The emulator defaults to red lamps, matching the fictional hardware. The hue slider also recolors the unlettered Action button. Brightness adjusts the lamps.
 
@@ -16,6 +16,7 @@ The emulator defaults to red lamps, matching the fictional hardware. The hue sli
 | --- | --- |
 | Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU or Rally. |
 | Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. In **Wraparound**, crossing an edge brings the snake out on the opposite side. |
+| Block Drop | Use ← / → to move, ↑ to turn, ↓ to fall faster, and Z or Space to drop. Fit dominoes, straight and bent triples, and single-cell plugs into a five-column well. Complete a row to clear it. In **Overdrive**, pieces fall twice as fast. |
 | Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. The cartridge starts in **Fixed Wall**. In **Shifting Wall**, each paddle return slides the top brick row right and the bottom row left, wrapping at the ends. |
 | Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. In **Sparks**, exactly two live neighbors light up a dark cell, and all currently lit cells go dark. |
 
@@ -23,7 +24,9 @@ Escape pauses or resumes the clock. The on-screen buttons also accept mouse and 
 
 Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. In **Rally**, the ball moves twice as fast and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
 
-The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
+The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
+
+Block Drop stores the 5 × 8 pile in 40 bits. The other 24 hold the falling piece, the position in a fixed ROM sequence, the gravity timer, the row counter, and flags. The row counter tops out at 15, and you can keep clearing rows until the stack jams.
 
 ### Four independent directions
 
