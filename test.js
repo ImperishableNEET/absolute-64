@@ -108,6 +108,10 @@ test("Tennis renders scores from the latch between serves and returns to the cou
     ".#..##..", "##...##.", ".#..###.", "........",
     "........", "..#..#.#", ".##..###", "..#....#"
   ]);
+  assert.deepEqual(rows(pong.layout.pack({ ...waiting, rightScore: 1 })), [
+    "###.....", "#.#.....", "#.#.....", "###.....",
+    "......#.", ".....##.", "......#.", ".....###"
+  ]);
   assert.deepEqual(rows(rallyScore), [
     "........", "##.##.##", ".#.#..#.", "#..##.##",
     "#...#..#", "##.##.##", "........", "........"

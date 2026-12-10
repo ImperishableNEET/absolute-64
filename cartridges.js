@@ -18,8 +18,9 @@
   const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
-  // CPU scores sit in opposite corners. Rally uses narrower digits so 255 fits.
-  const tennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
+  // Use shorter digits for two-digit scores to leave dark space between the scores.
+  const tennisDigits = ["7557", "2627", "7167", "7317", "5571", "7467", "6477", "7122", "7577", "7571"];
+  const compactTennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
   const rallyDigits = ["35553", "13111", "31223", "31113", "55311",
     "32313", "32353", "31111", "35353", "35313"];
   function tennisNumber(value, top, width, digits, align = "center") {
@@ -38,6 +39,12 @@
       }
     }
     return pattern;
+  }
+
+  function tennisCornerScore(score, bottom) {
+    const digits = score < 10 ? tennisDigits : compactTennisDigits;
+    const top = bottom ? 8 - digits[0].length : 0;
+    return tennisNumber(score, top, 3, digits, bottom ? "right" : "left");
   }
 
   const pongRAM = fields({
@@ -143,8 +150,7 @@
       if (!s.initialized) return 0n;
       if (s.phase && (s.leftScore || s.rightScore)) {
         if (s.rally) return tennisNumber((s.rightScore << 4) | s.leftScore, 1, 2, rallyDigits);
-        return tennisNumber(s.leftScore, 0, 3, tennisDigits, "left") |
-          tennisNumber(s.rightScore, 5, 3, tennisDigits, "right");
+        return tennisCornerScore(s.leftScore, false) | tennisCornerScore(s.rightScore, true);
       }
       return line(0, Math.min(s.leftPaddle, 6), 2, true) |
         line(7, Math.min(s.rightPaddle, 6), 2, true) | pixel(s.x, s.y);
