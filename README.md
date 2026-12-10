@@ -26,7 +26,7 @@ Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim 
 
 The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
 
-Block Drop takes its seven shapes and line-clearing rules from Alexey Pajitnov’s 1984 Tetris, developed at the Soviet Academy of Sciences in Moscow. The 5 × 8 pile takes 40 bits. The other 24 hold the piece’s position and rotation, a seven-bit generator that determines the current and next shapes, a gravity timer, a row counter, and flags. The row counter tops out at 15, and you can keep clearing rows until the stack jams. [Computer History Museum](https://www.computerhistory.org/revolution/computer-games/16/194/811)
+Block Drop was inspired by the falling-block puzzle Alexey Pajitnov created in 1984 at the Soviet Academy of Sciences in Moscow. The 5 × 8 pile takes 40 bits. The other 24 hold the piece’s position and rotation, a seven-bit generator that determines the current and next shapes, a gravity timer, a row counter, and flags. The row counter tops out at 15, and you can keep clearing rows until the stack jams. [Computer History Museum](https://www.computerhistory.org/revolution/computer-games/16/194/811)
 
 ### Four independent directions
 
