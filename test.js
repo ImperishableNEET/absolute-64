@@ -105,12 +105,16 @@ test("Tennis renders scores from the latch between serves and returns to the cou
       Array.from({ length: 8 }, (_, x) => pattern & pixel(x, y) ? "#" : ".").join(""));
   };
   assert.deepEqual(rows(cpuScore), [
-    ".#..##..", "##...##.", ".#..###.", "........",
-    "........", "..#..#.#", ".##..###", "..#....#"
+    "#.##....", "#..##...", "#.###...", "........",
+    "........", "...#.#.#", "...#.###", "...#...#"
   ]);
   assert.deepEqual(rows(pong.layout.pack({ ...waiting, rightScore: 1 })), [
-    "###.....", "#.#.....", "#.#.....", "###.....",
-    "......#.", ".....##.", "......#.", ".....###"
+    "###.....", "#.#.....", "#.#.....", "#.#...#.",
+    "###..##.", "......#.", "......#.", ".....###"
+  ]);
+  assert.deepEqual(rows(pong.layout.pack({ ...waiting, leftScore: 7, rightScore: 10 })), [
+    "###.....", "..#.....", "..#.....", "..##.###",
+    "..##.#.#", "...#.#.#", "...#.#.#", "...#.###"
   ]);
   assert.deepEqual(rows(rallyScore), [
     "........", "##.##.##", ".#.#..#.", "#..##.##",

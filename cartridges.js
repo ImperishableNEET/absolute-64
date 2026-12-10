@@ -18,22 +18,21 @@
   const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
-  // Use shorter digits for two-digit scores to leave dark space between the scores.
-  const tennisDigits = ["7557", "2627", "7167", "7317", "5571", "7467", "6477", "7122", "7577", "7571"];
+  const tennisDigits = ["75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717"];
   const compactTennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
   const rallyDigits = ["35553", "13111", "31223", "31113", "55311",
     "32313", "32353", "31111", "35353", "35313"];
-  function tennisNumber(value, top, width, digits, align = "center") {
+  function tennisNumber(value, top, width, digits, left) {
     const number = String(value);
     const blankColumns = 8 - (number.length * (width + 1) - 1);
-    const left = align === "left" ? 0 : align === "right" ? blankColumns : Math.floor(blankColumns / 2);
+    const start = left ?? Math.floor(blankColumns / 2);
     let pattern = 0n;
     for (let index = 0; index < number.length; index++) {
       const digit = digits[Number(number[index])];
       for (let y = 0; y < digit.length; y++) {
         for (let x = 0; x < width; x++) {
           if (Number(digit[y]) & (1 << (width - 1 - x))) {
-            pattern |= pixel(left + index * (width + 1) + x, top + y);
+            pattern |= pixel(start + index * (width + 1) + x, top + y);
           }
         }
       }
@@ -41,10 +40,15 @@
     return pattern;
   }
 
-  function tennisCornerScore(score, bottom) {
-    const digits = score < 10 ? tennisDigits : compactTennisDigits;
+  function tennisCornerScore(score, bottom, compact) {
+    const digits = compact ? compactTennisDigits : tennisDigits;
     const top = bottom ? 8 - digits[0].length : 0;
-    return tennisNumber(score, top, 3, digits, bottom ? "right" : "left");
+    const units = bottom ? 5 : score >= 10 ? 2 : 0;
+    const pattern = tennisNumber(score % 10, top, 3, digits, units);
+    if (score < 10) return pattern;
+
+    // A one-column tens digit leaves a dark column before the three-column units digit.
+    return pattern | line(units - 2, top, digits[0].length, true);
   }
 
   const pongRAM = fields({
@@ -150,7 +154,10 @@
       if (!s.initialized) return 0n;
       if (s.phase && (s.leftScore || s.rightScore)) {
         if (s.rally) return tennisNumber((s.rightScore << 4) | s.leftScore, 1, 2, rallyDigits);
-        return tennisCornerScore(s.leftScore, false) | tennisCornerScore(s.rightScore, true);
+        // Two five-column scores would overlap on the middle two rows at full height.
+        const compact = s.leftScore >= 10 && s.rightScore >= 10;
+        return tennisCornerScore(s.leftScore, false, compact) |
+          tennisCornerScore(s.rightScore, true, compact);
       }
       return line(0, Math.min(s.leftPaddle, 6), 2, true) |
         line(7, Math.min(s.rightPaddle, 6), 2, true) | pixel(s.x, s.y);
