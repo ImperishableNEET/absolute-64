@@ -448,10 +448,9 @@
     id: "block-drop",
     title: "Block Drop",
     boot: dropBoot[0],
-    icon: pixel(3, 1) | line(2, 2, 3, false) |
-      pixel(1, 4) | line(1, 5, 3, false) |
-      line(1, 6, 2, false) | line(4, 6, 2, false) |
-      line(1, 7, 2, false) | line(4, 7, 2, false),
+    icon: pixel(5, 1) | line(4, 2, 2, false) | pixel(4, 3) |
+      pixel(1, 4) | pixel(6, 4) | line(1, 5, 2, false) | pixel(6, 5) |
+      line(1, 6, 3, false) | line(5, 6, 2, false) | line(2, 7, 5, false),
     layout: dropRAM,
     modeLabels: Object.freeze(["Standard", "Overdrive"]),
     manual: "Fit seven kinds of tetromino into the well. Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z to drop.",

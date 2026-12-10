@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e1d5">
   <title>Absolute 64</title>
-  <link rel="stylesheet" href="style.css?v=marquee-pixel-art">
+  <link rel="stylesheet" href="style.css?v=marquee-left-frame">
   <script src="machine.js?v=side-switches" defer></script>
-  <script src="cartridges.js?v=game-silhouettes" defer></script>
+  <script src="cartridges.js?v=block-drop-z" defer></script>
   <script src="speaker.js" defer></script>
   <script src="console.js?v=marquee-pixel-art" defer></script>
 </head>
@@ -23,8 +23,8 @@
           <img class="cabinet-art" src="assets/absolute64-cabinet.webp?v=top-slot" width="1086" height="1448" alt="" fetchpriority="high">
           <img class="cabinet-art cabinet-art-loaded" src="assets/absolute64-cabinet-with-cartridge.webp?v=blue-label" width="1086" height="1448" alt="">
           <div class="cartridge-slot" id="cartridge-slot" aria-hidden="true" hidden>
-            <span id="cartridge-label"></span>
             <canvas id="cartridge-mark" width="8" height="8"></canvas>
+            <span id="cartridge-label"></span>
           </div>
           <div class="bezel">
             <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome LED display"></canvas>

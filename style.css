@@ -80,25 +80,24 @@ button:disabled { cursor: default; opacity: .52; }
 .cabinet:has(.cartridge-slot:not([hidden])) .cabinet-art-loaded { visibility: visible; }
 .cartridge-slot {
   position: absolute;
-  left: 29%;
-  top: 9.8%;
-  width: 42.8%;
-  height: 3.55%;
+  left: 28.64%;
+  top: 9.53%;
+  width: 43.37%;
+  height: 4.08%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: .7cqi;
-  padding-inline: 1.35cqi .85cqi;
   color: #fffaf0;
   font-size: clamp(7px, 2.55cqi, 12px);
   letter-spacing: -.025em;
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
 }
 #cartridge-mark {
-  width: clamp(11px, 4.35cqi, 21px);
-  height: auto;
-  border: max(1px, .42cqi) solid #b63b30;
+  width: 5.44cqi;
+  height: 5.44cqi;
+  border: max(1px, .5cqi) solid #b63b30;
 }
 .bezel {
   position: absolute;
