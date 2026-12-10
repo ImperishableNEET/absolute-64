@@ -20,11 +20,11 @@
     divider: 2, phase: 2, initialized: 1
   });
   const pongBoot = pongRAM.pack({
-    x: 3, y: 3, rightward: 1, downward: 1, leftPaddle: 3, rightPaddle: 3, phase: 1, initialized: 1
+    x: 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1
   });
   const pong = Object.freeze({
     id: "pong",
-    title: "Pong",
+    title: "Tennis",
     genre: "TWO PLAYERS",
     boot: pongBoot,
     layout: pongRAM,
@@ -115,7 +115,7 @@
   }
   const snake = Object.freeze({
     id: "snake",
-    title: "Snake",
+    title: "Growing Snake",
     genre: "ARCADE",
     boot: snakeBoot,
     layout: snakeRAM,
@@ -172,7 +172,7 @@
   });
   const breakout = Object.freeze({
     id: "breakout",
-    title: "Breakout",
+    title: "Brick Breaker",
     genre: "ARCADE",
     boot: breakoutBoot,
     layout: breakoutRAM,
@@ -238,8 +238,8 @@
   const glider = pixel(3, 2) | pixel(4, 3) | line(2, 4, 3, false);
   const life = Object.freeze({
     id: "life",
-    title: "Conway’s Game of Life",
-    genre: "CELLULAR AUTOMATON",
+    title: "Cellular Automaton",
+    genre: "SIMULATION",
     boot: glider,
     layout: Object.freeze({ bits: 64, description: "64 cells · one bit per cell · edges wrap" }),
     manual: "Tap A for one generation or hold it to run. Edit the 64 cells in the memory monitor. The board wraps at the edges.",

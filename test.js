@@ -35,11 +35,12 @@ test("there is one writable 64-bit word for CPU, video, and manual edits", () =>
   assert.throws(() => fields({ x: 33, y: 32 }), RangeError);
 });
 
-test("Pong uses two independent paddles, scores points, and ends at fifteen", () => {
+test("Tennis uses two independent paddles, scores points, and ends at fifteen", () => {
   const hardware = createMachine();
   hardware.boot(pong);
-  hardware.clock(pong, INPUT.up | INPUT.p2Down);
-  assert.ok(hardware.video(pong) & pixel(0, 2));
+  assert.equal(hardware.video(pong), pixel(0, 1) | pixel(0, 2) | pixel(4, 4) | pixel(7, 6) | pixel(7, 7));
+  hardware.clock(pong, INPUT.down | INPUT.p2Up);
+  assert.ok(hardware.video(pong) & pixel(0, 3));
   assert.ok(hardware.video(pong) & pixel(7, 5));
   for (let tick = 0; tick < 600; tick++) {
     hardware.clock(pong, INPUT.a, INPUT.a);
@@ -50,7 +51,7 @@ test("Pong uses two independent paddles, scores points, and ends at fifteen", ()
   assert.equal(hardware.word, pong.boot);
 });
 
-test("Snake grows after eating, refuses reverse, and detects walls", () => {
+test("Growing Snake grows after eating, refuses reverse, and detects walls", () => {
   const hardware = createMachine();
   hardware.boot(snake);
   for (let tick = 0; tick < 9; tick++) hardware.clock(snake, INPUT.left, INPUT.left);
@@ -61,7 +62,7 @@ test("Snake grows after eating, refuses reverse, and detects walls", () => {
   assert.equal(hardware.word, snake.boot);
 });
 
-test("Breakout launches, breaks bricks, and loses lives on paddle misses", () => {
+test("Brick Breaker launches, breaks bricks, and loses lives on paddle misses", () => {
   const hardware = createMachine();
   hardware.boot(breakout);
   hardware.clock(breakout, INPUT.a, INPUT.a);
@@ -70,7 +71,7 @@ test("Breakout launches, breaks bricks, and loses lives on paddle misses", () =>
   assert.match(breakout.readout(hardware.word), /LIVES 2/);
 });
 
-test("Life uses all 64 bits directly and advances a toroidal blinker", () => {
+test("Cellular Automaton uses all 64 bits directly and advances a toroidal blinker", () => {
   const hardware = createMachine();
   for (const bit of [31, 24, 25]) hardware.flipBit(bit);
   const original = hardware.word;

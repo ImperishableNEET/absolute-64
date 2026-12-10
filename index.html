@@ -28,11 +28,29 @@
       <section class="deck" aria-label="Absolute 64 console">
         <header class="deck-header"><span>ABSOLUTE SYSTEMS <i>/</i> MODEL A64</span><span id="lamp"><i></i> POWER</span></header>
         <div class="deck-body">
-          <section class="television" aria-label="Native video output">
-            <div class="bezel">
-              <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome display"></canvas>
+          <section class="arcade" aria-label="Native video output and controls">
+            <div class="cartridge-slot" aria-hidden="true">
+              <div class="inserted-cartridge" id="cartridge-label" hidden></div>
             </div>
-            <div class="video-strip"><span>8 × 8 MONO</span><button id="video-mode" aria-pressed="false" type="button">VIEW RAW RAM</button></div>
+            <div class="bezel">
+              <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome LED display"></canvas>
+              <div id="led-grid" aria-hidden="true"></div>
+            </div>
+            <div class="controller control-deck" aria-label="Player 1 controls">
+              <div class="dpad">
+                <button type="button" data-input="up" aria-label="Player 1 Up">↑</button>
+                <button type="button" data-input="left" aria-label="Player 1 Left">←</button>
+                <button type="button" data-input="down" aria-label="Player 1 Down">↓</button>
+                <button type="button" data-input="right" aria-label="Player 1 Right">→</button>
+              </div>
+              <button type="button" data-input="a" aria-label="A, action">A</button>
+            </div>
+            <div class="cabinet-front" aria-hidden="true">
+              <span>ABS 64</span>
+              <div class="grille"></div>
+            </div>
+            <div class="battery-base" aria-hidden="true"><span>4 × AA</span></div>
+            <div class="video-strip"><span>8 × 8 LED MATRIX</span><button id="video-mode" aria-pressed="false" type="button">VIEW RAW RAM</button></div>
             <div id="readout">NO CARTRIDGE</div>
           </section>
           <aside class="hardware">
@@ -46,8 +64,21 @@
               <div><dt>RAM</dt><dd>8 bytes</dd></div>
               <div><dt>VRAM</dt><dd>Same 8 bytes</dd></div>
               <div><dt>Save memory</dt><dd>Same 8 bytes</dd></div>
+              <div><dt>Power</dt><dd>4 × AA alkaline</dd></div>
             </dl>
-            <div class="grille" aria-hidden="true"></div>
+            <fieldset class="display-settings">
+              <legend>Display tuning</legend>
+              <div class="display-setting">
+                <label for="led-hue">Hue</label>
+                <output id="led-hue-value" for="led-hue">4°</output>
+                <input type="range" id="led-hue" min="0" max="359" value="4">
+              </div>
+              <div class="display-setting">
+                <label for="led-brightness">Brightness</label>
+                <output id="led-brightness-value" for="led-brightness">85%</output>
+                <input type="range" id="led-brightness" min="20" max="100" value="85">
+              </div>
+            </fieldset>
           </aside>
         </div>
       </section>
@@ -56,19 +87,10 @@
         <div id="slots"></div>
         <section class="manual">
           <p id="instructions">Select a cartridge to play. With the slot empty, the screen displays the register directly.</p>
-          <div class="controller" aria-label="Game controls">
-            <div class="dpad">
-              <button type="button" data-input="up" aria-label="Player 1 Up">↑</button>
-              <button type="button" data-input="left" aria-label="Player 1 Left">←</button>
-              <button type="button" data-input="down" aria-label="Player 1 Down">↓</button>
-              <button type="button" data-input="right" aria-label="Player 1 Right">→</button>
-            </div>
-            <button type="button" data-input="a" aria-label="A, action">A</button>
-            <div class="player-two" id="player-two" hidden>
-              <span>P2</span>
-              <button type="button" data-input="p2Up" aria-label="Player 2 Up">↑</button>
-              <button type="button" data-input="p2Down" aria-label="Player 2 Down">↓</button>
-            </div>
+          <div class="controller player-two" id="player-two" aria-label="Player 2 controls" hidden>
+            <span>P2</span>
+            <button type="button" data-input="p2Up" aria-label="Player 2 Up">↑</button>
+            <button type="button" data-input="p2Down" aria-label="Player 2 Down">↓</button>
           </div>
           <p class="keys"><kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> D-PAD <span></span> <kbd>Z</kbd> A <span></span> <kbd>ESC</kbd> PAUSE</p>
         </section>

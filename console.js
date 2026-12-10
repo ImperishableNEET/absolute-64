@@ -6,6 +6,15 @@
   const byId = id => document.getElementById(id);
   const screen = byId("screen");
   const context = screen.getContext("2d", { alpha: false });
+  const ledGrid = byId("led-grid");
+  const leds = Array.from({ length: 64 }, () => {
+    const led = document.createElement("span");
+    led.className = "led";
+    return led;
+  });
+  const hueSlider = byId("led-hue");
+  const brightnessSlider = byId("led-brightness");
+  ledGrid.append(...leds);
   const controller = [...document.querySelectorAll("[data-input]")];
   const logicalKeys = new Map([
     ["ArrowUp", INPUT.up], ["ArrowRight", INPUT.right],
@@ -33,6 +42,18 @@
     for (let i = 0; i < 64; i++) {
       if (pattern & (1n << BigInt(i))) context.fillRect(i & 7, i >> 3, 1, 1);
     }
+  }
+  function tuneDisplay() {
+    const hue = hueSlider.valueAsNumber;
+    const brightness = brightnessSlider.valueAsNumber;
+    const level = brightness / 100;
+    ledGrid.style.setProperty("--led-hue", String(hue));
+    ledGrid.style.setProperty("--led-core-light", `${35 + level * 51}%`);
+    ledGrid.style.setProperty("--led-face-light", `${24 + level * 44}%`);
+    ledGrid.style.setProperty("--led-edge-light", `${15 + level * 28}%`);
+    ledGrid.style.setProperty("--led-glow-alpha", String(.75 * level));
+    byId("led-hue-value").value = `${hue}°`;
+    byId("led-brightness-value").value = `${brightness}%`;
   }
   function heldInput() {
     let held = 0;
@@ -70,6 +91,9 @@
     if (image !== lastImage) {
       lastImage = image;
       paint(context, image);
+      for (let i = 0; i < leds.length; i++) {
+        leds[i].classList.toggle("is-lit", Boolean(image & (1n << BigInt(i))));
+      }
     }
     if (word !== lastWord) {
       lastWord = word;
@@ -110,6 +134,9 @@
       `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
       "The empty slot displays each bit as one pixel.";
     byId("player-two").hidden = rom?.id !== "pong";
+    const label = byId("cartridge-label");
+    label.hidden = !rom;
+    label.textContent = rom?.title ?? "";
     byId("eject").disabled = !rom;
     for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));
     setPower(cartridge ? true : powered);
@@ -189,6 +216,9 @@
     byId("video-mode").textContent = raw ? "VIEW CARTRIDGE VIDEO" : "VIEW RAW RAM";
     draw();
   });
+  hueSlider.addEventListener("input", tuneDisplay);
+  brightnessSlider.addEventListener("input", tuneDisplay);
+  tuneDisplay();
   for (const button of controller) {
     const mask = INPUT[button.dataset.input];
     button.addEventListener("pointerdown", event => {
@@ -213,7 +243,7 @@
       return;
     }
     const mask = logicalKeys.get(event.code);
-    if (!mask || !rom || !powered || paused ||
+    if (!mask || !rom || !powered || paused || event.target.closest?.('input[type="range"]') ||
         (event.code === "Space" && event.target.closest?.("button"))) return;
     event.preventDefault();
     if (!event.repeat) hold(event.code, mask);
