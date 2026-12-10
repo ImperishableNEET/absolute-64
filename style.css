@@ -52,6 +52,10 @@ button:disabled { cursor: default; opacity: .52; }
   position: relative;
   aspect-ratio: 3 / 4;
   isolation: isolate;
+  --cabinet-photo: url("assets/absolute64-cabinet.webp?v=top-slot");
+}
+.cabinet:has(.cartridge-slot:not([hidden])) {
+  --cabinet-photo: url("assets/absolute64-cabinet-with-cartridge.webp");
 }
 .cabinet-art {
   display: block;
@@ -61,36 +65,28 @@ button:disabled { cursor: default; opacity: .52; }
   user-select: none;
   filter: drop-shadow(7px 12px 9px #2a211f42);
 }
+.cabinet-art-loaded {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.cabinet:has(.cartridge-slot:not([hidden])) .cabinet-art { visibility: hidden; }
+.cabinet:has(.cartridge-slot:not([hidden])) .cabinet-art-loaded { visibility: visible; }
 .cartridge-slot {
   position: absolute;
-  left: 28.3%;
-  top: 1.5%;
-  width: 43.4%;
-  height: 10.25%;
-}
-.inserted-cartridge {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  left: 31.5%;
+  top: 9.8%;
+  width: 39.7%;
+  height: 3.55%;
   display: grid;
   place-items: center;
-  padding: 5px 8px 0;
-  border: 1px solid #0e0e10;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(#3b3a3e, #222126 12%, #171619 85%, #0d0d0f);
-  box-shadow: inset 1px 2px #4f4d51, 0 5px 4px #000a;
-  color: #f3ecdb;
-  font: italic 800 clamp(10px, 3.1cqi, 14px)/1.15 "Segoe UI", sans-serif;
+  color: #2b2520;
+  font: 800 clamp(8px, 3.25cqi, 15px)/1 "Arial Narrow", "Franklin Gothic Medium", Arial, sans-serif;
+  letter-spacing: .075em;
   text-align: center;
+  white-space: nowrap;
   text-transform: uppercase;
-}
-.inserted-cartridge::before {
-  position: absolute;
-  top: 21%;
-  width: 81%;
-  height: 2px;
-  background: #87acb8;
-  content: "";
+  pointer-events: none;
 }
 .bezel {
   position: absolute;
@@ -226,7 +222,7 @@ canvas { display: block; image-rendering: pixelated; }
   border-radius: inherit;
   /* Align the photo with the cabinet underneath so only the cap changes hue. */
   background: linear-gradient(var(--cap-tint), var(--cap-tint)),
-    url("assets/absolute64-cabinet.webp?v=vcr-decals") 73.4568% 67.438% / 526.316% 877.193% no-repeat;
+    var(--cabinet-photo) 73.4568% 67.438% / 526.316% 877.193% no-repeat;
   background-blend-mode: color;
   filter: brightness(var(--button-light, 1));
   content: "";

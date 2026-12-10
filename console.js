@@ -175,7 +175,7 @@
       `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
       "The empty slot displays each bit as one pixel.";
     const label = byId("cartridge-label");
-    label.hidden = !rom;
+    byId("cartridge-slot").hidden = !rom;
     label.textContent = rom?.title ?? "";
     byId("eject").disabled = !rom;
     for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));

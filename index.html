@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e1d5">
   <title>Absolute 64</title>
-  <link rel="stylesheet" href="style.css?v=vcr-decals">
+  <link rel="stylesheet" href="style.css?v=cartridge-marquee">
   <script src="machine.js?v=side-switches" defer></script>
   <script src="cartridges.js?v=launch-rack-icons" defer></script>
   <script src="speaker.js" defer></script>
-  <script src="console.js?v=block-drop" defer></script>
+  <script src="console.js?v=photographic-slot" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -20,9 +20,10 @@
     <section class="deck" aria-label="Absolute 64 console">
       <div class="arcade">
         <div class="cabinet">
-          <img class="cabinet-art" src="assets/absolute64-cabinet.webp?v=vcr-decals" width="1086" height="1448" alt="" fetchpriority="high">
-          <div class="cartridge-slot" aria-hidden="true">
-            <div class="inserted-cartridge" id="cartridge-label" hidden></div>
+          <img class="cabinet-art" src="assets/absolute64-cabinet.webp?v=top-slot" width="1086" height="1448" alt="" fetchpriority="high">
+          <img class="cabinet-art cabinet-art-loaded" src="assets/absolute64-cabinet-with-cartridge.webp" width="1086" height="1448" alt="">
+          <div class="cartridge-slot" id="cartridge-slot" aria-hidden="true" hidden>
+            <span id="cartridge-label"></span>
           </div>
           <div class="bezel">
             <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome LED display"></canvas>
