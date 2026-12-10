@@ -4,7 +4,7 @@
   const WORD_BITS = 64;
   const CLOCK_HZ = 8;
   const WORD_MASK = (1n << 64n) - 1n;
-  const INPUT = Object.freeze({ up: 1, right: 2, down: 4, left: 8, a: 16, p2Up: 32, p2Down: 64 });
+  const INPUT = Object.freeze({ up: 1, right: 2, down: 4, left: 8, a: 16, mode: 32 });
 
   const u64 = value => BigInt.asUintN(WORD_BITS, value);
   const pixel = (x, y) => 1n << BigInt(y * 8 + x);
@@ -48,6 +48,7 @@
       get word() { return register; },
       reset() { register = 0n; },
       boot(rom) { register = u64(rom.boot); },
+      restart(rom) { register = u64(rom.restart?.(register) ?? rom.boot); },
       invert() { register ^= WORD_MASK; },
       flipBit(index) {
         if (!Number.isInteger(index) || index < 0 || index >= WORD_BITS) {
@@ -56,7 +57,7 @@
         register ^= 1n << BigInt(index);
       },
       clock(rom, held = 0, pressed = 0) {
-        if (rom) register = u64(rom.next(register, held & 127, pressed & 127));
+        if (rom) register = u64(rom.next(register, held & 63, pressed & 63));
       },
       video(rom) { return rom ? u64(rom.video(register)) : register; }
     });

@@ -35,20 +35,17 @@ test("there is one writable 64-bit word for CPU, video, and manual edits", () =>
   assert.throws(() => fields({ x: 33, y: 32 }), RangeError);
 });
 
-test("Tennis uses two independent paddles, scores points, and ends at fifteen", () => {
+test("Tennis can be won against the CPU and its victory tune lives in the register", () => {
   const hardware = createMachine();
   hardware.boot(pong);
   assert.equal(hardware.video(pong), pixel(0, 1) | pixel(0, 2) | pixel(4, 4) | pixel(7, 6) | pixel(7, 7));
-  hardware.clock(pong, INPUT.down | INPUT.p2Up);
-  assert.ok(hardware.video(pong) & pixel(0, 3));
-  assert.ok(hardware.video(pong) & pixel(7, 5));
   let previous;
   for (let tick = 0; tick < 600; tick++) {
     previous = hardware.word;
-    hardware.clock(pong, INPUT.a, INPUT.a);
-    if (pong.readout(hardware.word).includes("WINS")) break;
+    hardware.clock(pong, INPUT.up | INPUT.a, INPUT.a);
+    if (pong.readout(hardware.word).includes("YOU WIN")) break;
   }
-  assert.match(pong.readout(hardware.word), /P1 15  \/  P2 0  ·  PLAYER 1 WINS/);
+  assert.match(pong.readout(hardware.word), /YOU 15  \/  CPU 0  ·  YOU WIN/);
   const melody = [pong.note(previous, hardware.word)];
   const restored = createMachine();
   for (let bit = 0; bit < 64; bit++) {
@@ -63,6 +60,38 @@ test("Tennis uses two independent paddles, scores points, and ends at fifteen", 
   }
   assert.deepEqual(melody, [76, 75, 76, 75, 76, 71, 74, 72, 69, undefined]);
   hardware.clock(pong, INPUT.a, INPUT.a);
+  assert.equal(hardware.word, pong.boot);
+});
+
+test("the Tennis CPU moves by itself and returns balls for points", () => {
+  const hardware = createMachine();
+  hardware.boot(pong);
+  assert.equal(pong.mode(hardware.word), 0);
+  hardware.clock(pong, INPUT.a, INPUT.a);
+  for (let i = 0; i < 4; i++) hardware.clock(pong);
+  assert.ok(hardware.video(pong) & pixel(7, 5), "CPU moves without a second controller");
+  for (let i = 0; i < 200; i++) hardware.clock(pong, INPUT.a, INPUT.a);
+  assert.match(pong.readout(hardware.word), /CPU [1-9]/);
+});
+
+test("Rally hands the D-pad to the receiver immediately after a return", () => {
+  const hardware = createMachine();
+  hardware.boot(pong);
+  hardware.clock(pong, 0, INPUT.mode);
+  assert.equal(pong.mode(hardware.word), 1);
+  hardware.clock(pong, INPUT.up);
+  assert.ok(hardware.video(pong) & pixel(7, 5));
+  assert.ok(hardware.video(pong) & pixel(0, 1));
+  hardware.clock(pong, INPUT.down);
+  hardware.clock(pong, INPUT.a, INPUT.a);
+  for (let i = 0; i < 6; i++) hardware.clock(pong);
+  assert.match(pong.readout(hardware.word), /RALLY 1  ·  LEFT PADDLE/);
+  hardware.clock(pong, INPUT.down);
+  assert.ok(hardware.video(pong) & pixel(0, 3));
+  assert.ok(hardware.video(pong) & pixel(7, 7));
+  hardware.restart(pong);
+  assert.match(pong.readout(hardware.word), /RALLY 0  ·  RIGHT PADDLE  ·  A TO SERVE/);
+  hardware.clock(pong, 0, INPUT.mode);
   assert.equal(hardware.word, pong.boot);
 });
 
@@ -149,7 +178,7 @@ test("every cartridge handles arbitrary register edits without extra state", () 
       const video = hardware.video(rom);
       assert.ok(typeof video === "bigint" && video >= 0n && video <= WORD_MASK);
       const word = hardware.word;
-      const input = 1 << (bit % 7);
+      const input = 1 << (bit % 6);
       hardware.clock(rom, input, input);
       assert.equal(hardware.word, A64.u64(rom.next(word, input, input)));
       assert.equal(hardware.video(rom), A64.u64(rom.video(hardware.word)));

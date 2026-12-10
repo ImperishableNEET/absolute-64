@@ -249,8 +249,8 @@ canvas { display: block; image-rendering: pixelated; }
   text-align: center;
   overflow-wrap: anywhere;
 }
-.device-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
-.device-controls button, .section-heading button, .memory-actions button, .player-two button {
+.device-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.device-controls button, .section-heading button, .memory-actions button {
   min-height: 34px;
   border: 1px solid #8f8878;
   border-radius: 2px;
@@ -258,13 +258,14 @@ canvas { display: block; image-rendering: pixelated; }
   padding: 5px 8px;
   font: 12px/1.2 var(--mono);
 }
-.device-controls button:hover:enabled, .section-heading button:hover:enabled, .memory-actions button:hover:enabled,
-.player-two button:hover:enabled, .player-two button.active { background: #d0caba; }
-.device-controls button[aria-pressed=true], .section-heading button[aria-pressed=true] {
+.device-controls button:hover:enabled, .section-heading button:hover:enabled, .memory-actions button:hover:enabled { background: #d0caba; }
+.device-controls button[aria-pressed=true], .section-heading button[aria-pressed=true], .memory-actions button[aria-pressed=true] {
   border-color: #6d6558;
   background: #ded3bd;
   box-shadow: inset 0 -2px #a23c2b;
 }
+#game-mode { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+#mode-position { padding: 2px 4px; background: #393229; color: #f5e6c8; }
 
 .bench-panel {
   min-width: 0;
@@ -307,9 +308,6 @@ canvas { display: block; image-rendering: pixelated; }
 .manual .keys { color: var(--muted); font: 11px/1.8 var(--mono); }
 kbd { border: 1px solid var(--line); padding: 0 3px; color: var(--ink); font-size: 10px; }
 .keys kbd:not(:first-child) { margin-left: 6px; }
-.player-two { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
-.player-two span { margin-right: 4px; font-size: 12px; }
-.player-two button { width: 33px; margin: 0; font-size: 15px; }
 
 .monitor { margin-top: 18px; }
 .register {

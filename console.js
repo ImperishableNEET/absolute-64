@@ -36,11 +36,14 @@
   const brightnessSlider = byId("led-brightness");
   ledGrid.append(...leds);
   const controller = [...document.querySelectorAll("[data-input]")];
+  const modeInstructions = [
+    "Use ↑ / ↓ for the left paddle. Press A to serve. First to 15 wins.",
+    "Two people. One D-pad. Pass the machine after each hit and keep the rally going. You can also play solo."
+  ];
   const logicalKeys = new Map([
     ["ArrowUp", INPUT.up], ["ArrowRight", INPUT.right],
     ["ArrowDown", INPUT.down], ["ArrowLeft", INPUT.left],
-    ["KeyZ", INPUT.a], ["Space", INPUT.a],
-    ["KeyW", INPUT.p2Up], ["KeyS", INPUT.p2Down]
+    ["KeyZ", INPUT.a], ["Space", INPUT.a]
   ]);
   const heldByDevice = new Map();
   const slots = new Map();
@@ -55,6 +58,7 @@
   let lastWord;
   let lastImage;
   let nextPulse;
+  let displayedMode;
 
   function paint(context, pattern) {
     context.fillStyle = "#000000";
@@ -107,6 +111,13 @@
   }
   function draw() {
     const word = machine.word;
+    const mode = rom?.mode?.(word);
+    if (mode !== displayedMode) {
+      displayedMode = mode;
+      byId("mode-position").textContent = mode === undefined ? "—" : mode ? "Rally" : "CPU";
+      byId("game-mode").setAttribute("aria-pressed", String(mode === 1));
+      if (mode !== undefined) byId("instructions").textContent = modeInstructions[mode];
+    }
     const image = !powered ? 0n : (raw ? word : machine.video(rom));
     if (image !== lastImage) {
       lastImage = image;
@@ -143,6 +154,7 @@
     byId("lamp").classList.toggle("off", !powered);
     for (const id of ["pause", "invert", "factory-reset"]) byId(id).disabled = !powered;
     byId("restart").disabled = !powered || !rom;
+    byId("game-mode").disabled = !powered || !rom?.mode;
     for (const button of bitButtons) button.disabled = !powered;
     // The standby-backed register retains the exact same word with video off.
     setPaused(false);
@@ -154,11 +166,11 @@
       speaker.unlock();
       machine.boot(rom);
     }
-    byId("instructions").textContent = rom?.manual ?? "Select a cartridge to start.";
+    byId("instructions").textContent = rom?.mode ? modeInstructions[rom.mode(machine.word)] :
+      rom?.manual ?? "Select a cartridge to start.";
     byId("allocation").textContent = rom ?
       `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
       "The empty slot displays each bit as one pixel.";
-    byId("player-two").hidden = rom?.id !== "pong";
     const label = byId("cartridge-label");
     label.hidden = !rom;
     label.textContent = rom?.title ?? "";
@@ -166,15 +178,19 @@
     for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));
     setPower(cartridge ? true : powered);
     if (rom) {
-      screen.focus({ preventScroll: true });
-      const bounds = screen.getBoundingClientRect();
-      if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
-        screen.closest(".deck").scrollIntoView({ block: "start" });
-      }
+      focusScreen();
       announce(`${rom.title} inserted. ${rom.manual}`);
       speaker.play(88);
     } else {
       announce("Cartridge ejected.");
+    }
+  }
+
+  function focusScreen() {
+    screen.focus({ preventScroll: true });
+    const bounds = screen.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      screen.closest(".deck").scrollIntoView({ block: "start" });
     }
   }
 
@@ -232,6 +248,15 @@
     speaker.play(76);
   });
   byId("pause").addEventListener("click", () => setPaused(!paused));
+  byId("game-mode").addEventListener("click", () => {
+    if (!powered || !rom?.mode) return;
+    speaker.stop();
+    machine.clock(rom, 0, INPUT.mode);
+    setPaused(false);
+    focusScreen();
+    const mode = rom.mode(machine.word);
+    announce(`${mode ? "Rally" : "CPU"} selected. ${modeInstructions[mode]}`);
+  });
   byId("step").addEventListener("click", () => {
     speaker.unlock();
     clockCartridge();
@@ -240,7 +265,7 @@
   byId("eject").addEventListener("click", () => insert(null));
   byId("restart").addEventListener("click", () => {
     speaker.stop();
-    machine.boot(rom);
+    machine.restart(rom);
     setPaused(false);
   });
   byId("invert").addEventListener("click", () => {

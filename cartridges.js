@@ -20,39 +20,59 @@
   const pongRAM = fields({
     x: 3, y: 3, rightward: 1, downward: 1,
     leftPaddle: 3, rightPaddle: 3, leftScore: 4, rightScore: 4,
-    divider: 2, phase: 2, initialized: 1, jingle: 4
+    divider: 2, phase: 2, initialized: 1, jingle: 4, rally: 1
   });
-  const pongBoot = pongRAM.pack({
-    x: 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1
-  });
+  const tennisBoot = Object.freeze([0, 1].map(rally => pongRAM.pack({
+    x: 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1, rally
+  })));
   const pong = Object.freeze({
     id: "pong",
     title: "Tennis",
-    genre: "TWO PLAYERS",
-    boot: pongBoot,
+    boot: tennisBoot[0],
     layout: pongRAM,
-    manual: "Player 1 uses ↑ / ↓. Player 2 uses W / S. Press A to serve after each point. First to 15 wins.",
-    next(word, held, pressed) {
+    manual: "Press A to serve. Use ↑ / ↓ to move.",
+    mode(word) {
       const s = pongRAM.unpack(word);
-      if (!s.initialized) return pongBoot;
+      return s.initialized ? s.rally : 0;
+    },
+    restart(word) {
+      return tennisBoot[this.mode(word)];
+    },
+    next(word, held, pressed) {
+      if (pressed & I.mode) return tennisBoot[1 - this.mode(word)];
+      const s = pongRAM.unpack(word);
+      if (!s.initialized) return tennisBoot[0];
       if (s.phase >= 2) {
-        if (pressed & I.a) return pongBoot;
+        if (pressed & I.a) return this.restart(word);
         if (!s.jingle) return word;
         s.jingle = s.jingle < FUR_ELISE.length ? s.jingle + 1 : 0;
         return pongRAM.pack(s);
       }
-      s.leftPaddle = clamp(s.leftPaddle + axis(held, I.down, I.up), 0, 6);
-      s.rightPaddle = clamp(s.rightPaddle + axis(held, I.p2Down, I.p2Up), 0, 6);
+      const rally = s.rally;
+      const direction = axis(held, I.down, I.up);
+      if (!rally || !s.rightward) s.leftPaddle = clamp(s.leftPaddle + direction, 0, 6);
+      if (rally && s.rightward) s.rightPaddle = clamp(s.rightPaddle + direction, 0, 6);
       if (s.phase === 1) {
-        if (pressed & I.a) s.phase = 0;
+        if (pressed & I.a) {
+          s.phase = 0;
+          if (rally) s.leftScore = s.rightScore = 0;
+        }
         return pongRAM.pack(s);
       }
-      s.divider = (s.divider + 1) & 3;
+      s.divider = (s.divider + 1) & (rally ? 1 : 3);
       if (s.divider) return pongRAM.pack(s);
       if (s.y === 0) s.downward = 1;
       if (s.y === 7) s.downward = 0;
       const nextY = s.y + (s.downward ? 1 : -1);
       const nextX = s.x + (s.rightward ? 1 : -1);
+      // The CPU reacts on alternate columns in its own half, one row per reaction.
+      if (!rally && s.rightward && (s.x === 4 || s.x === 6)) {
+        const move = nextY < s.rightPaddle ? -1 : nextY > s.rightPaddle + 1 ? 1 : 0;
+        s.rightPaddle = clamp(s.rightPaddle + move, 0, 6);
+      }
+      if (!rally && !s.rightward && s.x < 4) {
+        s.rightPaddle += Math.sign(3 - s.rightPaddle);
+      }
       if (nextX > 0 && nextX < 7) {
         s.x = nextX;
         s.y = nextY;
@@ -62,11 +82,20 @@
           s.rightward ^= 1;
           s.x = clamp(nextX, 1, 6);
           s.y = nextY;
+          s.downward = Number(nextY !== paddle);
+          if (rally) {
+            const returns = Math.min(255, ((s.rightScore << 4) | s.leftScore) + 1);
+            s.leftScore = returns & 15;
+            s.rightScore = returns >> 4;
+          }
         } else {
-          if (s.rightward) s.leftScore = Math.min(15, s.leftScore + 1);
-          else s.rightScore = Math.min(15, s.rightScore + 1);
-          s.phase = s.leftScore === 15 ? 2 : s.rightScore === 15 ? 3 : 1;
-          if (s.phase >= 2) s.jingle = 1;
+          s.phase = 1;
+          if (!rally) {
+            if (s.rightward) s.leftScore = Math.min(15, s.leftScore + 1);
+            else s.rightScore = Math.min(15, s.rightScore + 1);
+            s.phase = s.leftScore === 15 ? 2 : s.rightScore === 15 ? 3 : 1;
+            if (s.phase >= 2) s.jingle = 1;
+          }
           s.x = s.rightward ? 3 : 4;
           s.y = 3;
           s.downward = (s.leftScore + s.rightScore) & 1;
@@ -79,7 +108,7 @@
       const s = pongRAM.unpack(after);
       if (!old.initialized || !s.initialized) return;
       if (s.phase >= 2 && s.jingle !== old.jingle) return FUR_ELISE[s.jingle - 1];
-      if (s.leftScore > old.leftScore || s.rightScore > old.rightScore) return 66;
+      if (old.phase === 0 && s.phase === 1) return 66;
       if (old.phase === 1 && s.phase === 0) return 76;
       if (old.phase !== 0 || s.phase !== 0) return;
       if (s.rightward !== old.rightward) return 81;
@@ -94,8 +123,14 @@
     readout(word) {
       const s = pongRAM.unpack(word);
       if (!s.initialized) return "REGISTER CLEARED";
-      const status = ["IN PLAY", "A TO SERVE", "PLAYER 1 WINS · A TO RESTART", "PLAYER 2 WINS · A TO RESTART"][s.phase];
-      return `P1 ${s.leftScore}  /  P2 ${s.rightScore}  ·  ${status}`;
+      if (s.rally) {
+        const returns = (s.rightScore << 4) | s.leftScore;
+        const paddle = s.rightward ? "RIGHT PADDLE" : "LEFT PADDLE";
+        return `RALLY ${returns}  ·  ${paddle}${s.phase ? "  ·  A TO SERVE" : ""}`;
+      }
+      const winner = s.phase === 2 ? "YOU WIN" : "CPU WINS";
+      const status = s.phase >= 2 ? `${winner} · A TO RESTART` : s.phase === 1 ? "A TO SERVE" : "IN PLAY";
+      return `YOU ${s.leftScore}  /  CPU ${s.rightScore}  ·  ${status}`;
     }
   });
 

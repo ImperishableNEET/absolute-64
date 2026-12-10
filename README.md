@@ -14,12 +14,16 @@ The emulator defaults to red lamps, matching the fictional hardware. Its hue and
 
 | Cartridge | Controls |
 | --- | --- |
-| Tennis | Player 1 uses ↑ / ↓. Player 2 uses W / S. Z or Space serves. First to 15 wins. |
+| Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU or Rally. |
 | Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. |
 | Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. |
 | Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. |
 
 Escape pauses or resumes the clock. The on-screen buttons also accept mouse and touch input.
+
+Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. In **Rally**, the ball moves twice as fast and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
+
+The side panel has three switches for power, sound, and game mode. Tennis uses one bit for its game mode. Pause and single-step are available in the emulator’s memory panel.
 
 Cellular Automaton implements John Conway’s Life rules on a wrapping 8 × 8 grid. [Martin Gardner’s 1970 column](https://www.scientificamerican.com/article/mathematical-games-1970-10/)
 

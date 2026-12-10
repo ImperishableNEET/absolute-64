@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e1d5">
   <title>Absolute 64</title>
-  <link rel="stylesheet" href="style.css?v=photographic-cabinet">
-  <script src="machine.js" defer></script>
-  <script src="cartridges.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=side-switches">
+  <script src="machine.js?v=side-switches" defer></script>
+  <script src="cartridges.js?v=side-switches" defer></script>
   <script src="speaker.js" defer></script>
-  <script src="console.js?v=photographic-cabinet" defer></script>
+  <script src="console.js?v=side-switches" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -45,16 +45,10 @@
           <span id="lamp"><i></i> Power</span>
         </header>
         <div id="readout">NO CARTRIDGE</div>
-        <div class="device-controls" role="group" aria-label="Console switches">
+        <div class="device-controls" role="group" aria-label="Side switches">
           <button type="button" id="power" aria-pressed="true">Power</button>
-          <button type="button" id="pause" aria-pressed="false">Pause</button>
-          <button type="button" id="step">Step</button>
           <button type="button" id="sound" aria-pressed="true" aria-label="Sound">Sound on</button>
-        </div>
-        <div class="controller player-two" id="player-two" role="group" aria-label="Player 2 controls" hidden>
-          <span>Player 2</span>
-          <button type="button" data-input="p2Up" aria-label="Player 2 Up">↑</button>
-          <button type="button" data-input="p2Down" aria-label="Player 2 Down">↓</button>
+          <button type="button" id="game-mode" aria-label="Game mode" aria-pressed="false" disabled><span>Mode</span><span id="mode-position">—</span></button>
         </div>
       </div>
     </section>
@@ -85,6 +79,8 @@
           <div id="bits" aria-label="Writable register, bit 0 at top left"></div>
           <div class="memory-content">
             <div class="memory-actions">
+              <button type="button" id="pause" aria-pressed="false">Pause</button>
+              <button type="button" id="step">Step</button>
               <button type="button" id="invert">Invert memory</button>
               <button type="button" id="factory-reset">Factory reset</button>
               <button type="button" id="restart" disabled>Restart cartridge</button>
