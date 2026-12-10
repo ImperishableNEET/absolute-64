@@ -6,23 +6,30 @@
 >
 > **Every bit counts.**
 
-Absolute 64 is a fantasy game console with a single 64-bit register. The register is its RAM, VRAM, and save memory. The native display is 8 × 8, with two colors.
+Absolute 64 is a fantasy tabletop arcade with a single 64-bit register. The register is its RAM, VRAM, and save memory. The native display is 8 × 8, with one on/off lamp per pixel.
 
 Open [index.html](index.html) in a modern browser. The console and four cartridges run offline with no dependencies.
 
+The emulator defaults to red lamps, matching the fictional hardware. Its hue and brightness controls change how the browser draws the same 64 pixels.
+
 | Cartridge | Controls |
 | --- | --- |
-| Pong | Player 1 uses ↑ / ↓. Player 2 uses W / S. Z or Space serves. First to 15 wins. |
-| Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. |
-| Breakout | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. |
-| Conway’s Game of Life | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. |
+| Tennis | Player 1 uses ↑ / ↓. Player 2 uses W / S. Z or Space serves. First to 15 wins. |
+| Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. |
+| Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. |
+| Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. |
 
 Escape pauses or resumes the clock. The on-screen buttons also accept mouse and touch input.
 
+Cellular Automaton implements John Conway’s Life rules on a wrapping 8 × 8 grid. [Martin Gardner’s 1970 column](https://www.scientificamerican.com/article/mathematical-games-1970-10/)
+
 ## 1996 launch campaign
 
-<a href="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png"><img src="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png" width="290" alt="1996 magazine ad with Pong on a CRT, 64-bit processing, and a $199.99 price"></a>
-<a href="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png"><img src="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png" width="290" alt="1996 retail preview with the native 8 by 8 displays for Pong, Snake, Breakout, and Conway’s Game of Life"></a>
+The tabletop case has a raised battery base under the controls. A single-layer tray with access from underneath holds four AA alkaline (LR6) cells, sold separately. The four cells supply a nominal 6 V in series.
+
+<a href="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png"><img src="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png" width="245" alt="1996 magazine ad showing the tabletop Absolute 64 with a labeled Tennis cartridge and a red LED display"></a>
+<a href="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png"><img src="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png" width="245" alt="1996 retail preview with the red LED displays for Tennis, Growing Snake, Brick Breaker, and Cellular Automaton"></a>
+<a href="promotional/Absolute%2064%20-%20Holiday%20Gift%20Guide.png"><img src="promotional/Absolute%2064%20-%20Holiday%20Gift%20Guide.png" width="245" alt="1996 holiday gift guide ad for the kid who has everything except a ninth byte"></a>
 
 ## Entire system memory
 
