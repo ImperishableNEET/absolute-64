@@ -253,8 +253,9 @@
     title: "Brick Breaker",
     genre: "ARCADE",
     boot: breakoutBoot[0],
-    icon: line(1, 0, 5, false) | pixel(1, 1) | pixel(2, 1) |
-      pixel(5, 1) | pixel(6, 1) | pixel(5, 4) | line(1, 7, 3, false),
+    icon: line(0, 0, 3, false) | line(0, 1, 3, false) |
+      line(4, 0, 3, false) | line(4, 1, 3, false) |
+      pixel(5, 4) | line(2, 7, 3, false),
     layout: breakoutRAM,
     modeLabels: Object.freeze(["Fixed wall", "Shifting wall"]),
     resetModeOnInsert: true,
@@ -448,8 +449,9 @@
     id: "block-drop",
     title: "Block Drop",
     boot: dropBoot[0],
-    icon: pixel(4, 1) | line(4, 2, 3, false) |
-      pixel(1, 5) | line(1, 6, 2, false) | line(1, 7, 5, false),
+    icon: pixel(1, 0) | line(1, 1, 2, false) | pixel(2, 2) |
+      line(1, 6, 2, true) | line(2, 6, 2, true) |
+      line(3, 4, 3, true) | pixel(2, 5) | line(5, 4, 4, true),
     layout: dropRAM,
     modeLabels: Object.freeze(["Standard", "Overdrive"]),
     manual: "Fit seven kinds of tetromino into the well. Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z to drop.",

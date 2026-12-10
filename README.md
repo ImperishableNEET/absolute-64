@@ -46,7 +46,7 @@ Each of those cartridges uses four of its register bits to step through a melody
 
 The tabletop case has a raised battery base under the controls. A single-layer tray with access from underneath holds four AA alkaline (LR6) cells, sold separately. The four cells supply a nominal 6 V in series.
 
-<a href="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png"><img src="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png" width="245" alt="1996 magazine ad showing the tabletop Absolute 64 with a labeled Tennis cartridge and a red LED display"></a>
+<a href="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png"><img src="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png" width="245" alt="1996 magazine ad showing Block Drop on the red LEDs and listing Tennis, Growing Snake, Block Drop, Brick Breaker, and Cellular Automaton"></a>
 <a href="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png"><img src="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png" width="245" alt="1996 retail preview with the red LED displays for Tennis, Growing Snake, Brick Breaker, and Cellular Automaton"></a>
 <a href="promotional/Absolute%2064%20-%20Holiday%20Gift%20Guide.png"><img src="promotional/Absolute%2064%20-%20Holiday%20Gift%20Guide.png" width="245" alt="1996 holiday gift guide ad for the kid who has everything except a ninth byte"></a>
 
