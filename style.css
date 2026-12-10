@@ -30,11 +30,17 @@ button:disabled { cursor: default; opacity: .52; }
   gap: 14px;
   border-bottom: 2px solid var(--ink);
 }
+.masthead h1, .cartridge-slot {
+  font-family: "Arial Black", "Segoe UI", sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
 .masthead h1 {
   margin: 0;
-  font: italic 900 clamp(28px, 4vw, 42px)/1 "Arial Black", "Segoe UI", sans-serif;
+  font-size: clamp(28px, 4vw, 42px);
   letter-spacing: -.07em;
-  text-transform: uppercase;
 }
 .masthead strong { color: var(--accent); font-weight: inherit; }
 .masthead p { margin: 0; color: var(--muted); font: 12px/1.35 var(--mono); }
@@ -81,11 +87,10 @@ button:disabled { cursor: default; opacity: .52; }
   display: grid;
   place-items: center;
   color: #2b2520;
-  font: 800 clamp(8px, 3.25cqi, 15px)/1 "Arial Narrow", "Franklin Gothic Medium", Arial, sans-serif;
-  letter-spacing: .075em;
+  font-size: clamp(7.5px, 2.9cqi, 13.5px);
+  letter-spacing: -.025em;
   text-align: center;
   white-space: nowrap;
-  text-transform: uppercase;
   pointer-events: none;
 }
 .bezel {
