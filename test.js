@@ -42,11 +42,26 @@ test("Tennis uses two independent paddles, scores points, and ends at fifteen", 
   hardware.clock(pong, INPUT.down | INPUT.p2Up);
   assert.ok(hardware.video(pong) & pixel(0, 3));
   assert.ok(hardware.video(pong) & pixel(7, 5));
+  let previous;
   for (let tick = 0; tick < 600; tick++) {
+    previous = hardware.word;
     hardware.clock(pong, INPUT.a, INPUT.a);
     if (pong.readout(hardware.word).includes("WINS")) break;
   }
   assert.match(pong.readout(hardware.word), /P1 15  \/  P2 0  ·  PLAYER 1 WINS/);
+  const melody = [pong.note(previous, hardware.word)];
+  const restored = createMachine();
+  for (let bit = 0; bit < 64; bit++) {
+    if (hardware.word & (1n << BigInt(bit))) restored.flipBit(bit);
+  }
+  for (let i = 0; i < 9; i++) {
+    previous = hardware.word;
+    hardware.clock(pong);
+    restored.clock(pong);
+    assert.equal(restored.word, hardware.word);
+    melody.push(pong.note(previous, hardware.word));
+  }
+  assert.deepEqual(melody, [76, 75, 76, 75, 76, 71, 74, 72, 69, undefined]);
   hardware.clock(pong, INPUT.a, INPUT.a);
   assert.equal(hardware.word, pong.boot);
 });
@@ -54,10 +69,25 @@ test("Tennis uses two independent paddles, scores points, and ends at fifteen", 
 test("Growing Snake grows after eating, refuses reverse, and detects walls", () => {
   const hardware = createMachine();
   hardware.boot(snake);
-  for (let tick = 0; tick < 9; tick++) hardware.clock(snake, INPUT.left, INPUT.left);
+  let previous;
+  for (let tick = 0; tick < 9; tick++) {
+    previous = hardware.word;
+    hardware.clock(snake, INPUT.left, INPUT.left);
+  }
   assert.match(snake.readout(hardware.word), /^LENGTH 4\/16$/);
-  for (let tick = 0; tick < 6; tick++) hardware.clock(snake);
+  assert.equal(snake.note(previous, hardware.word), 86);
+  for (let tick = 0; tick < 6; tick++) {
+    previous = hardware.word;
+    hardware.clock(snake);
+  }
   assert.match(snake.readout(hardware.word), /COLLISION/);
+  assert.equal(snake.note(previous, hardware.word), 62);
+  previous = hardware.word;
+  assert.ok(previous & pixel(7, 7));
+  hardware.clock(snake);
+  assert.equal(hardware.word, previous ^ pixel(7, 7));
+  assert.equal(snake.note(previous, hardware.word), 54);
+  assert.equal(snake.note(hardware.word, hardware.word), undefined);
   hardware.clock(snake, INPUT.a, INPUT.a);
   assert.equal(hardware.word, snake.boot);
 });
@@ -71,6 +101,27 @@ test("Brick Breaker launches, breaks bricks, and loses lives on paddle misses", 
   assert.match(breakout.readout(hardware.word), /LIVES 2/);
 });
 
+test("clearing Brick Breaker's last brick clocks the ROM jingle to completion", () => {
+  const hardware = createMachine();
+  hardware.boot(breakout);
+  const input = { R: INPUT.right, L: INPUT.left, A: INPUT.a };
+  // A winning run from the shipped boot word, one input letter per clock pulse.
+  const run = "ARRRAAAAAAAAAAAAAAAAAALALLLLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARRRRRAAAAAAAAAAAALLLLL";
+  let previous;
+  for (const button of run) {
+    previous = hardware.word;
+    hardware.clock(breakout, input[button], input[button]);
+  }
+  assert.match(breakout.readout(hardware.word), /BRICKS 0  ·  CLEARED/);
+  const melody = [breakout.note(previous, hardware.word)];
+  for (let i = 0; i < 14; i++) {
+    previous = hardware.word;
+    hardware.clock(breakout);
+    melody.push(breakout.note(previous, hardware.word));
+  }
+  assert.deepEqual(melody, [71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76, undefined]);
+});
+
 test("Cellular Automaton uses all 64 bits directly and advances a toroidal blinker", () => {
   const hardware = createMachine();
   for (const bit of [31, 24, 25]) hardware.flipBit(bit);
@@ -80,6 +131,9 @@ test("Cellular Automaton uses all 64 bits directly and advances a toroidal blink
   assert.equal(hardware.word, original);
   hardware.clock(life, 0, INPUT.a);
   assert.equal(hardware.word, pixel(0, 2) | pixel(0, 3) | pixel(0, 4));
+  assert.equal(life.note(original, hardware.word, INPUT.a), 67);
+  assert.equal(life.note(original, 0n, INPUT.a), 60);
+  assert.equal(life.note(hardware.word, hardware.word, 0), undefined);
   hardware.clock(life, INPUT.a);
   assert.equal(hardware.word, original);
   assert.equal(population(hardware.word), 3);

@@ -23,6 +23,12 @@ Escape pauses or resumes the clock. The on-screen buttons also accept mouse and 
 
 Cellular Automaton implements John Conway’s Life rules on a wrapping 8 × 8 grid. [Martin Gardner’s 1970 column](https://www.scientificamerican.com/article/mathematical-games-1970-10/)
 
+## Sound
+
+The console has a single buzzer for paddle hits, broken bricks, pickups, and other game events. Tennis plays the opening of Beethoven’s *Für Elise* when a player wins. Brick Breaker plays the opening of Mozart’s *Rondo alla turca* when the last brick breaks. Both excerpts are synthesized one note per clock pulse. [Beethoven-Haus archive](https://www.beethoven.de/en/media/view/5010945952710656/scan/0) and [Mozart’s score](https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca-let.pdf)
+
+Each of those cartridges uses four of its register bits to step through a melody in ROM. Growing Snake uses its last bit for the second note of its two-note ending. Cellular Automaton maps the live-cell count to a pitch on every generation and needs zero audio bits. The browser turns each output into a single short tone. The **Sound** button mutes that output while the clock keeps running.
+
 ## 1996 launch campaign
 
 The tabletop case has a raised battery base under the controls. A single-layer tray with access from underneath holds four AA alkaline (LR6) cells, sold separately. The four cells supply a nominal 6 V in series.

@@ -274,7 +274,7 @@ kbd { display: inline-block; border: 1px solid #b6b6b0; padding: 1px 3px; min-wi
   .tagline br { display: none; }
   .deck-body { grid-template-columns: minmax(0, 1fr); }
   .hardware { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .device-controls { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .device-controls { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .specs { font-size: 10px; }
   .hardware { gap: 8px; }
   .device-controls { gap: 4px; }

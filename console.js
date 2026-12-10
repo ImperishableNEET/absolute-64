@@ -25,6 +25,7 @@
   const heldByDevice = new Map();
   const slots = new Map();
   const bitButtons = [];
+  const speaker = A64Speaker.createSpeaker();
   let rom = null;
   const machine = createMachine();
   let powered = true;
@@ -69,6 +70,7 @@
   }
   function hold(device, mask) {
     if (!powered || paused || !rom || heldByDevice.has(device)) return;
+    speaker.unlock();
     pressed |= mask & ~heldInput();
     heldByDevice.set(device, mask);
     refreshController();
@@ -108,6 +110,7 @@
   }
   function setPaused(value) {
     paused = powered && value;
+    if (paused) speaker.stop();
     byId("pause").setAttribute("aria-pressed", String(paused));
     byId("pause").textContent = paused ? "RUN" : "PAUSE";
     byId("step").disabled = !powered || !paused || !rom;
@@ -117,6 +120,7 @@
   }
   function setPower(value) {
     powered = value;
+    if (!powered) speaker.stop();
     byId("power").setAttribute("aria-pressed", String(powered));
     byId("lamp").classList.toggle("off", !powered);
     for (const id of ["pause", "invert", "factory-reset"]) byId(id).disabled = !powered;
@@ -126,8 +130,12 @@
     setPaused(false);
   }
   function insert(cartridge) {
+    speaker.stop();
     rom = cartridge;
-    if (rom) machine.boot(rom);
+    if (rom) {
+      speaker.unlock();
+      machine.boot(rom);
+    }
     byId("instructions").textContent = rom?.manual ??
       "Select a cartridge to play. With the slot empty, the screen displays the register directly.";
     byId("allocation").textContent = rom ?
@@ -143,6 +151,7 @@
     if (rom) {
       screen.focus({ preventScroll: true });
       announce(`${rom.title} inserted. ${rom.manual}`);
+      speaker.play(88);
     } else {
       announce("Cartridge ejected.");
     }
@@ -189,14 +198,35 @@
     byId("slots").append(button);
   }
 
-  byId("power").addEventListener("click", () => setPower(!powered));
+  function clockCartridge(held = 0, edge = 0) {
+    const before = machine.word;
+    machine.clock(rom, held, edge);
+    if (speaker.enabled) speaker.play(rom.note(before, machine.word, held | edge));
+  }
+
+  byId("power").addEventListener("click", () => {
+    setPower(!powered);
+    if (powered) {
+      speaker.unlock();
+      speaker.play(79);
+    }
+  });
+  byId("sound").addEventListener("click", event => {
+    speaker.setEnabled(!speaker.enabled);
+    const button = event.currentTarget;
+    button.setAttribute("aria-pressed", String(speaker.enabled));
+    button.textContent = speaker.enabled ? "SOUND ON" : "SOUND OFF";
+    speaker.play(76);
+  });
   byId("pause").addEventListener("click", () => setPaused(!paused));
   byId("step").addEventListener("click", () => {
-    machine.clock(rom);
+    speaker.unlock();
+    clockCartridge();
     draw();
   });
   byId("eject").addEventListener("click", () => insert(null));
   byId("restart").addEventListener("click", () => {
+    speaker.stop();
     machine.boot(rom);
     setPaused(false);
   });
@@ -260,7 +290,7 @@
     if (powered && rom && !paused) {
       nextPulse ??= now + PULSE_MS;
       if (now >= nextPulse) {
-        machine.clock(rom, heldInput() | pressed, pressed);
+        clockCartridge(heldInput() | pressed, pressed);
         pressed = 0;
         nextPulse += PULSE_MS;
         if (nextPulse < now) nextPulse = now + PULSE_MS;

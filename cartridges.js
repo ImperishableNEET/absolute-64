@@ -13,11 +13,14 @@
   };
   const xy = position => [position & 7, position >> 3];
   const spot = position => 1n << BigInt(position);
+  // ROM melodies, one note per 8 Hz clock pulse. The register holds the index.
+  const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
+  const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
   const pongRAM = fields({
     x: 3, y: 3, rightward: 1, downward: 1,
     leftPaddle: 3, rightPaddle: 3, leftScore: 4, rightScore: 4,
-    divider: 2, phase: 2, initialized: 1
+    divider: 2, phase: 2, initialized: 1, jingle: 4
   });
   const pongBoot = pongRAM.pack({
     x: 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1
@@ -32,7 +35,12 @@
     next(word, held, pressed) {
       const s = pongRAM.unpack(word);
       if (!s.initialized) return pongBoot;
-      if (s.phase >= 2) return pressed & I.a ? pongBoot : word;
+      if (s.phase >= 2) {
+        if (pressed & I.a) return pongBoot;
+        if (!s.jingle) return word;
+        s.jingle = s.jingle < FUR_ELISE.length ? s.jingle + 1 : 0;
+        return pongRAM.pack(s);
+      }
       s.leftPaddle = clamp(s.leftPaddle + axis(held, I.down, I.up), 0, 6);
       s.rightPaddle = clamp(s.rightPaddle + axis(held, I.p2Down, I.p2Up), 0, 6);
       if (s.phase === 1) {
@@ -58,12 +66,24 @@
           if (s.rightward) s.leftScore = Math.min(15, s.leftScore + 1);
           else s.rightScore = Math.min(15, s.rightScore + 1);
           s.phase = s.leftScore === 15 ? 2 : s.rightScore === 15 ? 3 : 1;
+          if (s.phase >= 2) s.jingle = 1;
           s.x = s.rightward ? 3 : 4;
           s.y = 3;
           s.downward = (s.leftScore + s.rightScore) & 1;
         }
       }
       return pongRAM.pack(s);
+    },
+    note(before, after) {
+      const old = pongRAM.unpack(before);
+      const s = pongRAM.unpack(after);
+      if (!old.initialized || !s.initialized) return;
+      if (s.phase >= 2 && s.jingle !== old.jingle) return FUR_ELISE[s.jingle - 1];
+      if (s.leftScore > old.leftScore || s.rightScore > old.rightScore) return 66;
+      if (old.phase === 1 && s.phase === 0) return 76;
+      if (old.phase !== 0 || s.phase !== 0) return;
+      if (s.rightward !== old.rightward) return 81;
+      if (s.downward !== old.downward) return 69;
     },
     video(word) {
       const s = pongRAM.unpack(word);
@@ -81,7 +101,7 @@
 
   const snakeRAM = fields({
     head: 6, body: 30, lengthMinusOne: 4, heading: 2, food: 6, random: 8,
-    phase: 2, divider: 2, pending: 2, initialized: 1
+    phase: 2, divider: 2, pending: 2, initialized: 1, finalNote: 1
   });
   const DX = Object.freeze([0, 1, 0, -1]);
   const DY = Object.freeze([-1, 0, 1, 0]);
@@ -123,7 +143,12 @@
     next(word, held, pressed) {
       const s = snakeRAM.unpack(word);
       if (!s.initialized) return snakeBoot;
-      if (s.phase) return pressed & I.a ? snakeBoot : word;
+      if (s.phase) {
+        if (pressed & I.a) return snakeBoot;
+        if (!s.finalNote) return word;
+        s.finalNote = 0;
+        return snakeRAM.pack(s);
+      }
       const turn = directions.findIndex(mask => Boolean(((pressed & 15) || held) & mask));
       if (turn !== -1 && turn !== ((s.heading + 2) & 3)) s.pending = turn;
       s.divider++;
@@ -135,19 +160,30 @@
       if (!growing) segments.pop();
       if (head < 0 || segments.includes(head)) {
         s.phase = 1;
+        s.finalNote = 1;
       } else {
         s.heading = s.pending;
         s.head = head;
         s.body = ((s.body << 2) | ((s.heading + 2) & 3)) & 0x3fffffff;
         if (growing) {
           s.lengthMinusOne = Math.min(15, s.lengthMinusOne + 1);
-          if (s.lengthMinusOne === 15) s.phase = 2;
-          else s.food = placeFood(s, head, segments);
+          if (s.lengthMinusOne === 15) {
+            s.phase = 2;
+            s.finalNote = 1;
+          } else s.food = placeFood(s, head, segments);
         }
         const usedTrail = 2 * s.lengthMinusOne;
         s.body &= (1 << usedTrail) - 1;
       }
       return snakeRAM.pack(s);
+    },
+    note(before, after) {
+      const old = snakeRAM.unpack(before);
+      const s = snakeRAM.unpack(after);
+      if (!old.initialized || !s.initialized) return;
+      if (s.phase && s.finalNote && !old.phase) return s.phase === 2 ? 76 : 62;
+      if (s.phase && old.finalNote && !s.finalNote) return s.phase === 2 ? 88 : 54;
+      if (s.lengthMinusOne > old.lengthMinusOne) return 86;
     },
     video(word) {
       const s = snakeRAM.unpack(word);
@@ -165,7 +201,7 @@
 
   const breakoutRAM = fields({
     bricks: 12, x: 3, y: 3, rightward: 1, downward: 1,
-    paddle: 3, lives: 2, divider: 1, phase: 2, initialized: 1
+    paddle: 3, lives: 2, divider: 1, phase: 2, initialized: 1, jingle: 4
   });
   const breakoutBoot = breakoutRAM.pack({
     bricks: 4095, x: 3, y: 6, rightward: 1, paddle: 2, lives: 3, phase: 1, initialized: 1
@@ -180,7 +216,12 @@
     next(word, held, pressed) {
       const s = breakoutRAM.unpack(word);
       if (!s.initialized) return breakoutBoot;
-      if (s.phase >= 2) return pressed & I.a ? breakoutBoot : word;
+      if (s.phase >= 2) {
+        if (pressed & I.a) return breakoutBoot;
+        if (!s.jingle) return word;
+        s.jingle = s.jingle < RONDO_ALLA_TURCA.length ? s.jingle + 1 : 0;
+        return breakoutRAM.pack(s);
+      }
       s.paddle = clamp(s.paddle + axis(held, I.right, I.left), 0, 5);
       if (s.phase === 1) {
         s.x = s.paddle + 1;
@@ -199,7 +240,10 @@
       if (s.bricks & brick) {
         s.bricks ^= brick;
         s.downward ^= 1;
-        if (!s.bricks) s.phase = 2;
+        if (!s.bricks) {
+          s.phase = 2;
+          s.jingle = 1;
+        }
       } else if (y === 7 && s.downward) {
         if (x >= s.paddle && x <= s.paddle + 2) {
           s.downward = 0;
@@ -217,6 +261,18 @@
       s.x = x;
       s.y = y;
       return breakoutRAM.pack(s);
+    },
+    note(before, after) {
+      const old = breakoutRAM.unpack(before);
+      const s = breakoutRAM.unpack(after);
+      if (!old.initialized || !s.initialized) return;
+      if (s.phase === 2 && s.jingle !== old.jingle) return RONDO_ALLA_TURCA[s.jingle - 1];
+      if (s.lives < old.lives) return s.phase === 3 ? 52 : 58;
+      if (s.bricks < old.bricks) return 84;
+      if (old.phase === 1 && s.phase === 0) return 76;
+      if (old.phase !== 0 || s.phase !== 0) return;
+      if (old.downward && !s.downward && s.y === 6) return 81;
+      if (s.rightward !== old.rightward || s.downward !== old.downward) return 69;
     },
     video(word) {
       const s = breakoutRAM.unpack(word);
@@ -236,6 +292,7 @@
   });
 
   const glider = pixel(3, 2) | pixel(4, 3) | line(2, 4, 3, false);
+  const LIFE_SCALE = Object.freeze([60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]);
   const life = Object.freeze({
     id: "life",
     title: "Cellular Automaton",
@@ -258,6 +315,9 @@
         }
       }
       return result;
+    },
+    note(_before, after, input) {
+      if (input & I.a) return LIFE_SCALE[population(after) % LIFE_SCALE.length];
     },
     video: word => word,
     readout: word => `POPULATION ${population(word)}  ·  A ADVANCES GENERATION`
