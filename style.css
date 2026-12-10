@@ -69,18 +69,34 @@ button:disabled { cursor: default; opacity: .52; }
   height: 4.75%;
   transform: translate(-50%, -50%);
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: .22cqi;
   border-radius: 2px;
   clip-path: polygon(0 0, 100% 0, 100% 82%, 97% 100%, 3% 100%, 0 82%);
   background: linear-gradient(#18171930, #211f22a8),
     url("assets/absolute64-cabinet.webp") center 93% / 307.7% 2105% no-repeat;
   box-shadow: inset 0 1px #ffffff18, inset 0 -1px #111013a6;
-  color: #adc2d1;
-  font: italic 800 clamp(10px, 4.3cqi, 22px)/1 "Segoe UI", sans-serif;
-  letter-spacing: .005em;
+  color: #c1c7cb;
+  font-family: Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
   text-shadow: 0 1px #101518;
   text-transform: uppercase;
   pointer-events: none;
+}
+.cabinet-name {
+  font-size: clamp(9px, 3.55cqi, 17px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: .135em;
+  white-space: nowrap;
+}
+.cabinet-designation {
+  color: #a9b5bd;
+  font-size: clamp(4px, 1.53cqi, 7.35px);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: .055em;
+  white-space: nowrap;
 }
 .cartridge-slot {
   position: absolute;
