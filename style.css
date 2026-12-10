@@ -61,43 +61,6 @@ button:disabled { cursor: default; opacity: .52; }
   user-select: none;
   filter: drop-shadow(7px 12px 9px #2a211f42);
 }
-.cabinet-badge {
-  position: absolute;
-  left: 48.9%;
-  top: 78.15%;
-  width: 32.5%;
-  height: 4.75%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: .22cqi;
-  border-radius: 2px;
-  clip-path: polygon(0 0, 100% 0, 100% 82%, 97% 100%, 3% 100%, 0 82%);
-  background: linear-gradient(#18171930, #211f22a8),
-    url("assets/absolute64-cabinet.webp") center 93% / 307.7% 2105% no-repeat;
-  box-shadow: inset 0 1px #ffffff18, inset 0 -1px #111013a6;
-  color: #c1c7cb;
-  font-family: Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
-  text-shadow: 0 1px #101518;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-.cabinet-name {
-  font-size: clamp(9px, 3.55cqi, 17px);
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: .135em;
-  white-space: nowrap;
-}
-.cabinet-designation {
-  color: #a9b5bd;
-  font-size: clamp(4px, 1.53cqi, 7.35px);
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: .055em;
-  white-space: nowrap;
-}
 .cartridge-slot {
   position: absolute;
   left: 28.3%;
@@ -227,15 +190,25 @@ canvas { display: block; image-rendering: pixelated; }
   box-shadow: inset 0 1px #ffffff12;
 }
 .dpad button {
+  position: relative;
   min-width: 0;
   min-height: 0;
-  border-radius: 3px;
+  border-radius: 2px;
   line-height: 1;
 }
-.dpad [data-input="up"] { grid-area: up; }
-.dpad [data-input="left"] { grid-area: left; }
-.dpad [data-input="down"] { grid-area: down; }
-.dpad [data-input="right"] { grid-area: right; }
+.dpad button::before {
+  position: absolute;
+  inset: var(--key-ridge);
+  border-radius: 1px;
+  background: #252528;
+  box-shadow: inset 0 1px #c9c8c63b, 0 1px #060608a0;
+  content: "";
+  pointer-events: none;
+}
+.dpad [data-input="up"] { grid-area: up; --key-ridge: 85% 18% 6%; }
+.dpad [data-input="left"] { grid-area: left; --key-ridge: 19% 8% 22% 86%; }
+.dpad [data-input="down"] { grid-area: down; --key-ridge: 8% 18% 83%; }
+.dpad [data-input="right"] { grid-area: right; --key-ridge: 19% 86% 22% 8%; }
 .dpad button span { pointer-events: none; }
 .control-deck > button {
   position: absolute;
@@ -253,7 +226,7 @@ canvas { display: block; image-rendering: pixelated; }
   border-radius: inherit;
   /* Align the photo with the cabinet underneath so only the cap changes hue. */
   background: linear-gradient(var(--cap-tint), var(--cap-tint)),
-    url("assets/absolute64-cabinet.webp") 73.4568% 67.438% / 526.316% 877.193% no-repeat;
+    url("assets/absolute64-cabinet.webp?v=vcr-decals") 73.4568% 67.438% / 526.316% 877.193% no-repeat;
   background-blend-mode: color;
   filter: brightness(var(--button-light, 1));
   content: "";
@@ -263,6 +236,7 @@ canvas { display: block; image-rendering: pixelated; }
 .dpad button:disabled { opacity: .82; }
 .dpad button:hover:enabled { background: #ffffff13; }
 .dpad button.active { background: #08080b91; box-shadow: inset 0 2px 4px #000a; }
+.dpad button.active::before { filter: brightness(.72); }
 .dpad button.active span { transform: translateY(1px); }
 .control-deck button:focus-visible { outline-color: #f2c67a; z-index: 2; }
 .console-panel {
