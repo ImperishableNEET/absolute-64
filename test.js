@@ -144,7 +144,7 @@ test("Block Drop rotates, stays inside the well, and uses its gravity mode", () 
   hardware.boot(blockDrop);
   hardware.clock(blockDrop, INPUT.left, INPUT.up);
   assert.equal(layout.unpack(hardware.word).rotation, 1);
-  assert.ok(hardware.video(blockDrop) & pixel(1, 1), "domino is vertical");
+  assert.ok(hardware.video(blockDrop) & pixel(1, 3), "the vertical I is four cells tall");
   hardware.clock(blockDrop, INPUT.left);
   assert.equal(layout.unpack(hardware.word).x, 0);
   assert.equal(layout.unpack(hardware.word).y, 0);
@@ -162,24 +162,52 @@ test("Block Drop clears multiple rows on one drop and compacts cells above them"
   const { layout } = blockDrop;
   const before = layout.pack({
     board: (0b11110n << 35n) | (0b11110n << 30n),
-    piece: 1, rotation: 1, initialized: 1, cleared: 14
+    sequence: 70, rotation: 1, initialized: 1, cleared: 14
   });
   const after = blockDrop.next(before, 0, INPUT.a);
   const s = layout.unpack(after);
-  assert.equal(s.board, 2 ** 35);
+  assert.equal(s.board, 2 ** 35 + 2 ** 30);
   assert.equal(s.cleared, 15);
-  assert.equal(s.piece, 2);
-  assert.equal(s.sequence, 1);
+  assert.equal(s.sequence, 13);
   assert.equal(blockDrop.note(before, after), 91, "clear sound works at the score cap");
 });
 
 test("Block Drop detects a blocked spawn and restarts in the selected mode", () => {
   const { layout } = blockDrop;
-  const before = layout.pack({ board: 2, x: 3, y: 6, initialized: 1, overdrive: 1 });
+  const before = layout.pack({ board: 2, x: 1, y: 6, sequence: 70, initialized: 1, overdrive: 1 });
   const after = blockDrop.next(before, 0, INPUT.a);
   assert.equal(layout.unpack(after).gameOver, 1);
   assert.match(blockDrop.readout(after), /STACK JAM/);
   assert.equal(blockDrop.next(after, 0, INPUT.a), blockDrop.restart(before));
+});
+
+test("Block Drop generates all seven four-cell shapes from a single seven-bit sequence", () => {
+  const { layout } = blockDrop;
+  const corners = pixel(0, 0) | pixel(6, 0) | pixel(0, 7) | pixel(6, 7);
+  const states = new Set();
+  const shapes = new Set();
+  let { sequence } = layout.unpack(blockDrop.boot);
+  while (!states.has(sequence)) {
+    states.add(sequence);
+    const word = layout.pack({ sequence, x: 1, initialized: 1 });
+    const shape = blockDrop.video(word) & ~corners;
+    assert.equal(population(shape), 4);
+    shapes.add(shape);
+    sequence = layout.unpack(blockDrop.next(word, 0, INPUT.a)).sequence;
+  }
+  assert.equal(states.size, 127);
+  assert.equal(shapes.size, 7);
+});
+
+test("Block Drop clears four rows when an I piece fills the remaining column", () => {
+  const { layout } = blockDrop;
+  let board = 0n;
+  for (let y = 4; y < 8; y++) board |= 0b11110n << BigInt(y * 5);
+  const before = layout.pack({ board, sequence: 70, rotation: 1, initialized: 1 });
+  const after = blockDrop.next(before, 0, INPUT.a);
+  assert.equal(layout.unpack(after).cleared, 4);
+  assert.equal(layout.unpack(after).board, 0);
+  assert.equal(blockDrop.note(before, after), 91);
 });
 
 test("Brick Breaker launches, breaks bricks, and loses lives on paddle misses", () => {

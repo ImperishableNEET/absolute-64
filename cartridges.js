@@ -387,33 +387,37 @@
   const WELL_WIDTH = 5;
   const WELL_HEIGHT = 8;
   const FULL_ROW = (1n << BigInt(WELL_WIDTH)) - 1n;
-  // Three-by-three masks, indexed by piece and rotation. The cartridge's
-  // fixed sequence includes dominoes, straight and bent triples, and plugs.
+  // Four-by-four masks in clockwise order, with the top row in the low nibble.
   const DROP_SHAPES = Object.freeze([
-    0o003, 0o011, 0o003, 0o011,
-    0o007, 0o111, 0o007, 0o111,
-    0o031, 0o013, 0o023, 0o032,
-    0o001, 0o001, 0o001, 0o001
+    0x000f, 0x1111, 0x000f, 0x1111, // I
+    0x0033, 0x0033, 0x0033, 0x0033, // O
+    0x0027, 0x0232, 0x0072, 0x0131, // T
+    0x0071, 0x0113, 0x0047, 0x0322, // J
+    0x0074, 0x0311, 0x0017, 0x0223, // L
+    0x0036, 0x0231, 0x0036, 0x0231, // S
+    0x0063, 0x0132, 0x0063, 0x0132  // Z
   ]);
-  const DROP_SEQUENCE = Object.freeze([
-    0, 2, 1, 2, 0, 3, 1, 0, 2, 2, 3, 1, 0, 1, 2, 0,
-    3, 2, 0, 1, 1, 2, 0, 3, 2, 1, 0, 2, 3, 1, 2, 0
-  ]);
+  const DROP_NAMES = "IOTJLSZ";
+  // A seven-bit LFSR cycles through all 127 nonzero states. Zero can come
+  // from a manual RAM edit, so the next lock puts it back on the cycle.
+  const nextDropSequence = sequence =>
+    (((sequence << 1) & 127) | (((sequence >> 6) ^ (sequence >> 5)) & 1)) || 1;
+  const dropType = sequence => sequence % DROP_NAMES.length;
   const dropRAM = fields({
-    board: 40, x: 3, y: 3, piece: 2, rotation: 2, divider: 2,
-    sequence: 5, cleared: 4, gameOver: 1, initialized: 1, overdrive: 1
+    board: 40, x: 3, y: 3, rotation: 2, divider: 2,
+    sequence: 7, cleared: 4, gameOver: 1, initialized: 1, overdrive: 1
   });
   const dropBoot = Object.freeze([0, 1].map(overdrive => dropRAM.pack({
-    x: 1, piece: DROP_SEQUENCE[0], initialized: 1, overdrive
+    x: 1, sequence: 70, initialized: 1, overdrive
   })));
 
-  function dropFootprint(piece, rotation, x, y) {
-    const shape = DROP_SHAPES[piece * 4 + rotation];
+  function dropFootprint(sequence, rotation, x, y) {
+    const shape = DROP_SHAPES[dropType(sequence) * 4 + rotation];
     let footprint = 0n;
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 16; i++) {
       if (!(shape & (1 << i))) continue;
-      const column = x + i % 3;
-      const row = y + Math.floor(i / 3);
+      const column = x + i % 4;
+      const row = y + Math.floor(i / 4);
       if (column < 0 || column >= WELL_WIDTH || row >= WELL_HEIGHT) return 0n;
       footprint |= 1n << BigInt(row * WELL_WIDTH + column);
     }
@@ -432,12 +436,11 @@
     }
     s.board = compacted;
     s.cleared = Math.min(15, s.cleared + destination + 1);
-    s.sequence = (s.sequence + 1) & 31;
-    s.piece = DROP_SEQUENCE[s.sequence];
+    s.sequence = nextDropSequence(s.sequence);
     s.x = 1;
     s.y = 0;
     s.rotation = 0;
-    s.gameOver = Number(Boolean(compacted & dropFootprint(s.piece, 0, s.x, s.y)));
+    s.gameOver = Number(Boolean(compacted & dropFootprint(s.sequence, 0, s.x, s.y)));
     return dropRAM.pack(s);
   }
 
@@ -445,12 +448,12 @@
     id: "block-drop",
     title: "Block Drop",
     boot: dropBoot[0],
-    icon: pixel(4, 1) | pixel(4, 2) | pixel(5, 2) |
+    icon: pixel(4, 1) | line(4, 2, 3, false) |
       pixel(1, 5) | line(1, 6, 2, false) | line(1, 7, 5, false),
     layout: dropRAM,
     modeLabels: Object.freeze(["Standard", "Overdrive"]),
-    manual: "Use ← / → to move, ↑ to turn, ↓ to fall faster, and Z to drop. Fill rows across the five-column well.",
-    alternateManual: "Gravity runs twice as fast. Use ← / → to move, ↑ to turn, ↓ to fall faster, and Z to drop.",
+    manual: "Fit seven kinds of tetromino into the well. Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z to drop.",
+    alternateManual: "Gravity starts at twice the standard speed. Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z to drop.",
     mode(word) { return dropRAM.unpack(word).overdrive; },
     restart(word) { return dropBoot[this.mode(word)]; },
     next(word, held, pressed) {
@@ -459,7 +462,7 @@
       if (s.gameOver) return pressed & I.a ? this.restart(word) : word;
       const board = BigInt(s.board);
       const fits = (x, y, rotation) => {
-        const footprint = dropFootprint(s.piece, rotation, x, y);
+        const footprint = dropFootprint(s.sequence, rotation, x, y);
         return footprint !== 0n && !(board & footprint);
       };
       if (!fits(s.x, s.y, s.rotation)) return dropRAM.pack({ ...s, gameOver: 1 });
@@ -468,7 +471,7 @@
       if (slide && fits(s.x + slide, s.y, s.rotation)) s.x += slide;
       if (pressed & I.up) {
         const rotation = (s.rotation + 1) & 3;
-        const offset = [0, -1, 1].find(offset => fits(s.x + offset, s.y, rotation));
+        const offset = [0, -1, 1, -2, 2, -3].find(offset => fits(s.x + offset, s.y, rotation));
         if (offset !== undefined) {
           s.x += offset;
           s.rotation = rotation;
@@ -478,7 +481,8 @@
         while (fits(s.x, s.y + 1, s.rotation)) s.y++;
       } else {
         s.divider++;
-        if (!((held | pressed) & I.down) && s.divider < (s.overdrive ? 2 : 4)) return dropRAM.pack(s);
+        const interval = s.overdrive ? 2 - Number(s.cleared >= 8) : 4 - Math.floor(s.cleared / 5);
+        if (!((held | pressed) & I.down) && s.divider < interval) return dropRAM.pack(s);
         if (fits(s.x, s.y + 1, s.rotation)) {
           s.divider = 0;
           s.y++;
@@ -486,22 +490,21 @@
         }
       }
       s.divider = 0;
-      return lockDropPiece(s, board, dropFootprint(s.piece, s.rotation, s.x, s.y));
+      return lockDropPiece(s, board, dropFootprint(s.sequence, s.rotation, s.x, s.y));
     },
     note(before, after) {
       const old = dropRAM.unpack(before);
       const s = dropRAM.unpack(after);
       if (!old.initialized || !s.initialized || old.gameOver) return;
       if (s.gameOver) return 49;
-      if (s.sequence === ((old.sequence + 1) & 31)) {
-        const size = population(BigInt(DROP_SHAPES[old.piece * 4 + old.rotation]));
-        return population(BigInt(s.board)) < population(BigInt(old.board)) + size ? 91 : 64;
+      if (s.sequence !== old.sequence) {
+        return population(BigInt(s.board)) < population(BigInt(old.board)) + 4 ? 91 : 64;
       }
     },
     video(word) {
       const s = dropRAM.unpack(word);
       if (!s.initialized) return 0n;
-      const active = s.gameOver ? 0n : dropFootprint(s.piece, s.rotation, s.x, s.y);
+      const active = s.gameOver ? 0n : dropFootprint(s.sequence, s.rotation, s.x, s.y);
       const board = BigInt(s.board) | active;
       let image = pixel(0, 0) | pixel(6, 0) | pixel(0, 7) | pixel(6, 7);
       for (let y = 0; y < WELL_HEIGHT; y++) {
@@ -513,7 +516,8 @@
     readout(word) {
       const s = dropRAM.unpack(word);
       if (!s.initialized) return "REGISTER CLEARED";
-      return `ROWS ${s.cleared}/15  ·  ${s.gameOver ? "STACK JAM · Z TO RESTART" : "IN PLAY"}`;
+      const next = DROP_NAMES[dropType(nextDropSequence(s.sequence))];
+      return `ROWS ${s.cleared}/15  ·  ${s.gameOver ? "STACK JAM · Z TO RESTART" : `NEXT ${next}`}`;
     }
   });
 

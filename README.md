@@ -16,7 +16,7 @@ The emulator defaults to red lamps, matching the fictional hardware. The hue sli
 | --- | --- |
 | Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU or Rally. |
 | Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. In **Wraparound**, crossing an edge brings the snake out on the opposite side. |
-| Block Drop | Use ← / → to move, ↑ to turn, ↓ to fall faster, and Z or Space to drop. Fit dominoes, straight and bent triples, and single-cell plugs into a five-column well. Complete a row to clear it. In **Overdrive**, pieces fall twice as fast. |
+| Block Drop | Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z or Space to drop. Stack the seven tetrominoes and clear complete rows in a five-column well. Gravity speeds up as you clear rows. **Overdrive** starts at twice the standard speed. |
 | Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. The cartridge starts in **Fixed Wall**. In **Shifting Wall**, each paddle return slides the top brick row right and the bottom row left, wrapping at the ends. |
 | Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. In **Sparks**, exactly two live neighbors light up a dark cell, and all currently lit cells go dark. |
 
@@ -26,7 +26,7 @@ Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim 
 
 The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
 
-Block Drop stores the 5 × 8 pile in 40 bits. The other 24 hold the falling piece, the position in a fixed ROM sequence, the gravity timer, the row counter, and flags. The row counter tops out at 15, and you can keep clearing rows until the stack jams.
+Block Drop takes its seven shapes and line-clearing rules from Alexey Pajitnov’s 1984 Tetris, developed at the Soviet Academy of Sciences in Moscow. The 5 × 8 pile takes 40 bits. The other 24 hold the piece’s position and rotation, a seven-bit generator that determines the current and next shapes, a gravity timer, a row counter, and flags. The row counter tops out at 15, and you can keep clearing rows until the stack jams. [Computer History Museum](https://www.computerhistory.org/revolution/computer-games/16/194/811)
 
 ### Four independent directions
 
