@@ -95,6 +95,28 @@ test("Rally hands the D-pad to the receiver immediately after a return", () => {
   assert.equal(hardware.word, pong.boot);
 });
 
+test("Tennis renders scores from the latch between serves and returns to the court on serve", () => {
+  const waiting = pong.layout.unpack(pong.boot);
+  const cpuScore = pong.layout.pack({ ...waiting, leftScore: 15, rightScore: 8, phase: 2 });
+  const rallyScore = pong.layout.pack({ ...waiting, leftScore: 15, rightScore: 15, rally: 1 });
+  const rows = word => {
+    const pattern = pong.video(word);
+    return Array.from({ length: 8 }, (_, y) =>
+      Array.from({ length: 8 }, (_, x) => pattern & pixel(x, y) ? "#" : ".").join(""));
+  };
+  assert.deepEqual(rows(cpuScore), [
+    ".#..##..", "##...##.", ".#..###.", ".######.",
+    "........", "..###...", "...#....", "..###..."
+  ]);
+  assert.deepEqual(rows(rallyScore), [
+    "........", "##.##.##", ".#.#..#.", "#..##.##",
+    "#...#..#", "##.##.##", "........", "........"
+  ]);
+  const served = pong.next(rallyScore, INPUT.a, INPUT.a);
+  assert.match(pong.readout(served), /^RALLY 0/);
+  assert.equal(pong.video(served), pong.video(pong.boot));
+});
+
 test("Growing Snake grows after eating, refuses reverse, and detects walls", () => {
   const hardware = createMachine();
   hardware.boot(snake);
