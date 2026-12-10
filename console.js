@@ -7,6 +7,7 @@
   const screen = byId("screen");
   const context = screen.getContext("2d", { alpha: false });
   const ledGrid = byId("led-grid");
+  const arcade = ledGrid.closest(".arcade");
   // Centers measured on the square photographic atlas. Rows 0–1 are the
   // unpowered lenses, and rows 2–3 are their powered counterparts.
   const lensX = [163, 471, 779, 1088];
@@ -36,10 +37,6 @@
   const brightnessSlider = byId("led-brightness");
   ledGrid.append(...leds);
   const controller = [...document.querySelectorAll("[data-input]")];
-  const modeInstructions = [
-    "Use ↑ / ↓ for the left paddle. Press A to serve. First to 15 wins.",
-    "Two people. One D-pad. Pass the machine after each hit and keep the rally going. You can also play solo."
-  ];
   const logicalKeys = new Map([
     ["ArrowUp", INPUT.up], ["ArrowRight", INPUT.right],
     ["ArrowDown", INPUT.down], ["ArrowLeft", INPUT.left],
@@ -52,13 +49,14 @@
   let rom = null;
   const machine = createMachine();
   let powered = true;
+  // A physical switch position is an input pin, independent of the RAM latch.
+  let alternate = false;
   let paused = false;
   let raw = false;
   let pressed = 0;
   let lastWord;
   let lastImage;
   let nextPulse;
-  let displayedMode;
 
   function paint(context, pattern) {
     context.fillStyle = "#000000";
@@ -72,7 +70,7 @@
     const hue = hueSlider.valueAsNumber;
     const brightness = brightnessSlider.valueAsNumber;
     const level = brightness / 100;
-    ledGrid.style.setProperty("--led-hue", `${hue}deg`);
+    arcade.style.setProperty("--led-hue", `${hue}deg`);
     ledGrid.style.setProperty("--led-exposure", String(.34 + .98 * level));
     ledGrid.style.setProperty("--led-glow", String(.78 * level));
     byId("led-hue-value").value = `${hue}°`;
@@ -109,15 +107,19 @@
   function announce(value) {
     byId("announcement").textContent = value;
   }
+  function modeInput() {
+    return alternate ? INPUT.mode : 0;
+  }
+  function updateModePanel() {
+    const label = rom?.modeLabels?.[Number(alternate)];
+    const instructions = rom ? (alternate ? rom.alternateManual : rom.manual) : "Select a cartridge to start.";
+    byId("mode-position").textContent = label ?? "—";
+    byId("game-mode").setAttribute("aria-pressed", String(alternate));
+    byId("instructions").textContent = instructions;
+    return { label, instructions };
+  }
   function draw() {
     const word = machine.word;
-    const mode = rom?.mode?.(word);
-    if (mode !== displayedMode) {
-      displayedMode = mode;
-      byId("mode-position").textContent = mode === undefined ? "—" : mode ? "Rally" : "CPU";
-      byId("game-mode").setAttribute("aria-pressed", String(mode === 1));
-      if (mode !== undefined) byId("instructions").textContent = modeInstructions[mode];
-    }
     const image = !powered ? 0n : (raw ? word : machine.video(rom));
     if (image !== lastImage) {
       lastImage = image;
@@ -154,7 +156,7 @@
     byId("lamp").classList.toggle("off", !powered);
     for (const id of ["pause", "invert", "factory-reset"]) byId(id).disabled = !powered;
     byId("restart").disabled = !powered || !rom;
-    byId("game-mode").disabled = !powered || !rom?.mode;
+    byId("game-mode").disabled = !powered || !rom?.modeLabels;
     for (const button of bitButtons) button.disabled = !powered;
     // The standby-backed register retains the exact same word with video off.
     setPaused(false);
@@ -165,9 +167,9 @@
     if (rom) {
       speaker.unlock();
       machine.boot(rom);
+      if (alternate && rom.mode) machine.clock(rom, modeInput(), INPUT.mode);
     }
-    byId("instructions").textContent = rom?.mode ? modeInstructions[rom.mode(machine.word)] :
-      rom?.manual ?? "Select a cartridge to start.";
+    const { instructions } = updateModePanel();
     byId("allocation").textContent = rom ?
       `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
       "The empty slot displays each bit as one pixel.";
@@ -179,7 +181,7 @@
     setPower(cartridge ? true : powered);
     if (rom) {
       focusScreen();
-      announce(`${rom.title} inserted. ${rom.manual}`);
+      announce(`${rom.title} inserted. ${instructions}`);
       speaker.play(88);
     } else {
       announce("Cartridge ejected.");
@@ -229,8 +231,9 @@
 
   function clockCartridge(held = 0, edge = 0) {
     const before = machine.word;
-    machine.clock(rom, held, edge);
-    if (speaker.enabled) speaker.play(rom.note(before, machine.word, held | edge));
+    const input = held | modeInput();
+    machine.clock(rom, input, edge);
+    if (speaker.enabled) speaker.play(rom.note(before, machine.word, input | edge));
   }
 
   byId("power").addEventListener("click", () => {
@@ -249,13 +252,15 @@
   });
   byId("pause").addEventListener("click", () => setPaused(!paused));
   byId("game-mode").addEventListener("click", () => {
-    if (!powered || !rom?.mode) return;
+    if (!powered || !rom?.modeLabels) return;
     speaker.stop();
-    machine.clock(rom, 0, INPUT.mode);
-    setPaused(false);
+    alternate = !alternate;
+    machine.clock(rom, modeInput(), INPUT.mode);
+    if (rom.mode) setPaused(false);
+    else draw();
     focusScreen();
-    const mode = rom.mode(machine.word);
-    announce(`${mode ? "Rally" : "CPU"} selected. ${modeInstructions[mode]}`);
+    const { label, instructions } = updateModePanel();
+    announce(`${label} selected. ${instructions}`);
   });
   byId("step").addEventListener("click", () => {
     speaker.unlock();
@@ -265,7 +270,8 @@
   byId("eject").addEventListener("click", () => insert(null));
   byId("restart").addEventListener("click", () => {
     speaker.stop();
-    machine.restart(rom);
+    if (rom.mode) machine.clock(rom, modeInput(), INPUT.mode);
+    else machine.restart(rom);
     setPaused(false);
   });
   byId("invert").addEventListener("click", () => {

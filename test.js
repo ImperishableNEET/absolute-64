@@ -77,7 +77,7 @@ test("the Tennis CPU moves by itself and returns balls for points", () => {
 test("Rally hands the D-pad to the receiver immediately after a return", () => {
   const hardware = createMachine();
   hardware.boot(pong);
-  hardware.clock(pong, 0, INPUT.mode);
+  hardware.clock(pong, INPUT.mode, INPUT.mode);
   assert.equal(pong.mode(hardware.word), 1);
   hardware.clock(pong, INPUT.up);
   assert.ok(hardware.video(pong) & pixel(7, 5));
@@ -90,7 +90,7 @@ test("Rally hands the D-pad to the receiver immediately after a return", () => {
   assert.ok(hardware.video(pong) & pixel(0, 3));
   assert.ok(hardware.video(pong) & pixel(7, 7));
   hardware.restart(pong);
-  assert.match(pong.readout(hardware.word), /RALLY 0  ·  RIGHT PADDLE  ·  A TO SERVE/);
+  assert.match(pong.readout(hardware.word), /RALLY 0  ·  RIGHT PADDLE  ·  Z TO SERVE/);
   hardware.clock(pong, 0, INPUT.mode);
   assert.equal(hardware.word, pong.boot);
 });
@@ -112,12 +112,28 @@ test("Growing Snake grows after eating, refuses reverse, and detects walls", () 
   assert.match(snake.readout(hardware.word), /COLLISION/);
   assert.equal(snake.note(previous, hardware.word), 62);
   previous = hardware.word;
-  assert.ok(previous & pixel(7, 7));
+  assert.equal(snake.layout.unpack(previous).pending, 1);
   hardware.clock(snake);
-  assert.equal(hardware.word, previous ^ pixel(7, 7));
+  assert.equal(hardware.word, snake.layout.pack({ ...snake.layout.unpack(previous), pending: 0 }));
   assert.equal(snake.note(previous, hardware.word), 54);
   assert.equal(snake.note(hardware.word, hardware.word), undefined);
   hardware.clock(snake, INPUT.a, INPUT.a);
+  assert.equal(hardware.word, snake.boot);
+});
+
+test("Wraparound Snake crosses an edge and preserves its mode within 64 bits", () => {
+  const hardware = createMachine();
+  hardware.boot(snake);
+  hardware.clock(snake, INPUT.mode, INPUT.mode);
+  const wrapBoot = hardware.word;
+  assert.equal(snake.layout.bits, 64);
+  assert.equal(snake.mode(wrapBoot), 1);
+  for (let tick = 0; tick < 15; tick++) hardware.clock(snake, INPUT.mode);
+  assert.equal(snake.readout(hardware.word), "LENGTH 4/16");
+  assert.equal(snake.layout.unpack(hardware.word).head, 32);
+  hardware.restart(snake);
+  assert.equal(hardware.word, wrapBoot);
+  hardware.clock(snake, 0, INPUT.mode);
   assert.equal(hardware.word, snake.boot);
 });
 
@@ -151,6 +167,19 @@ test("clearing Brick Breaker's last brick clocks the ROM jingle to completion", 
   assert.deepEqual(melody, [71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76, undefined]);
 });
 
+test("Shifting Wall rotates both rows on a paddle return and plays the paddle note", () => {
+  const bricks = (0b001001 << 6) | 0b100010;
+  const { layout } = breakout;
+  const before = layout.pack({
+    bricks, x: 3, y: 6, rightward: 1, downward: 1, paddle: 2,
+    lives: 3, divider: 1, initialized: 1, shifting: 1
+  });
+  const after = breakout.next(before, INPUT.mode, 0);
+  assert.equal(layout.bits, 34);
+  assert.equal(layout.unpack(after).bricks, (0b100100 << 6) | 0b000101);
+  assert.equal(breakout.note(before, after), 81);
+});
+
 test("Cellular Automaton uses all 64 bits directly and advances a toroidal blinker", () => {
   const hardware = createMachine();
   for (const bit of [31, 24, 25]) hardware.flipBit(bit);
@@ -166,6 +195,19 @@ test("Cellular Automaton uses all 64 bits directly and advances a toroidal blink
   hardware.clock(life, INPUT.a);
   assert.equal(hardware.word, original);
   assert.equal(population(hardware.word), 3);
+});
+
+test("Sparks reads the switch pin on the next generation without writing a mode bit", () => {
+  const hardware = createMachine();
+  hardware.flipBit(26);
+  hardware.flipBit(28);
+  const before = hardware.word;
+  assert.equal(life.layout.bits, 64);
+  hardware.clock(life, INPUT.mode, INPUT.mode);
+  assert.equal(hardware.word, before);
+  assert.equal(life.next(before, INPUT.a, INPUT.a), 0n);
+  hardware.clock(life, INPUT.mode | INPUT.a, INPUT.a);
+  assert.equal(hardware.word, pixel(3, 2) | pixel(3, 3) | pixel(3, 4));
 });
 
 test("every cartridge handles arbitrary register edits without extra state", () => {

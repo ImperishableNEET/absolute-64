@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e1d5">
   <title>Absolute 64</title>
-  <link rel="stylesheet" href="style.css?v=side-switches">
+  <link rel="stylesheet" href="style.css?v=alternate-modes">
   <script src="machine.js?v=side-switches" defer></script>
-  <script src="cartridges.js?v=side-switches" defer></script>
+  <script src="cartridges.js?v=alternate-modes" defer></script>
   <script src="speaker.js" defer></script>
-  <script src="console.js?v=side-switches" defer></script>
+  <script src="console.js?v=alternate-modes" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -28,14 +28,14 @@
             <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome LED display"></canvas>
             <div id="led-grid" aria-hidden="true"></div>
           </div>
-          <div class="controller control-deck" role="group" aria-label="Player 1 controls">
+          <div class="controller control-deck" role="group" aria-label="Cabinet controls">
             <div class="dpad">
-              <button type="button" data-input="up" aria-label="Player 1 Up">↑</button>
-              <button type="button" data-input="left" aria-label="Player 1 Left">←</button>
-              <button type="button" data-input="down" aria-label="Player 1 Down">↓</button>
-              <button type="button" data-input="right" aria-label="Player 1 Right">→</button>
+              <button type="button" data-input="up" aria-label="Up"><span aria-hidden="true">↑</span></button>
+              <button type="button" data-input="left" aria-label="Left"><span aria-hidden="true">←</span></button>
+              <button type="button" data-input="down" aria-label="Down"><span aria-hidden="true">↓</span></button>
+              <button type="button" data-input="right" aria-label="Right"><span aria-hidden="true">→</span></button>
             </div>
-            <button type="button" data-input="a" aria-label="A, action">A</button>
+            <button type="button" data-input="a" aria-label="Action" aria-keyshortcuts="Z Space"></button>
           </div>
         </div>
       </div>

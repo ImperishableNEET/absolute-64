@@ -10,20 +10,20 @@ Absolute 64 is a fantasy tabletop arcade with a single 64-bit register. The regi
 
 Open [index.html](index.html) in a modern browser. The console and four cartridges run offline with no dependencies.
 
-The emulator defaults to red lamps, matching the fictional hardware. Its hue and brightness controls change how the browser draws the same 64 pixels.
+The emulator defaults to red lamps, matching the fictional hardware. The hue slider also recolors the unlettered Action button. Brightness adjusts the lamps.
 
 | Cartridge | Controls |
 | --- | --- |
 | Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU or Rally. |
-| Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. |
-| Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. |
-| Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. |
+| Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. In **Wraparound**, crossing an edge brings the snake out on the opposite side. |
+| Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. In **Shifting Wall**, each paddle return slides the top brick row right and the bottom row left, wrapping at the ends. |
+| Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. In **Sparks**, exactly two live neighbors light up a dark cell, and all currently lit cells go dark. |
 
 Escape pauses or resumes the clock. The on-screen buttons also accept mouse and touch input.
 
 Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. In **Rally**, the ball moves twice as fast and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
 
-The side panel has three switches for power, sound, and game mode. Tennis uses one bit for its game mode. Pause and single-step are available in the emulator’s memory panel.
+The side panel has three switches for power, sound, and game mode. The mode switch keeps its position between cartridges. Flipping it starts a fresh match in Tennis, Growing Snake, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
 
 Cellular Automaton implements John Conway’s Life rules on a wrapping 8 × 8 grid. [Martin Gardner’s 1970 column](https://www.scientificamerican.com/article/mathematical-games-1970-10/)
 
@@ -31,7 +31,7 @@ Cellular Automaton implements John Conway’s Life rules on a wrapping 8 × 8 gr
 
 The console has a single buzzer for paddle hits, broken bricks, pickups, and other game events. Tennis plays the opening of Beethoven’s *Für Elise* when a player wins. Brick Breaker plays the opening of Mozart’s *Rondo alla turca* when the last brick breaks. Both excerpts are synthesized one note per clock pulse. [Beethoven-Haus archive](https://www.beethoven.de/en/media/view/5010945952710656/scan/0) and [Mozart’s score](https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca-let.pdf)
 
-Each of those cartridges uses four of its register bits to step through a melody in ROM. Growing Snake uses its last bit for the second note of its two-note ending. Cellular Automaton maps the live-cell count to a pitch on every generation and needs zero audio bits. The browser turns each output into a single short tone. The **Sound** button mutes that output while the clock keeps running.
+Each of those cartridges uses four of its register bits to step through a melody in ROM. Growing Snake reuses its turn field for the second note of its two-note ending. Cellular Automaton maps the live-cell count to a pitch on every generation and needs zero audio bits. The browser turns each output into a single short tone. The **Sound** button mutes that output while the clock keeps running.
 
 ## 1996 launch campaign
 

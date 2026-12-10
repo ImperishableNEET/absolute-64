@@ -13,6 +13,7 @@
   };
   const xy = position => [position & 7, position >> 3];
   const spot = position => 1n << BigInt(position);
+  const switchPosition = input => Number(Boolean(input & I.mode));
   // ROM melodies, one note per 8 Hz clock pulse. The register holds the index.
   const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
@@ -30,7 +31,9 @@
     title: "Tennis",
     boot: tennisBoot[0],
     layout: pongRAM,
-    manual: "Press A to serve. Use ↑ / ↓ to move.",
+    modeLabels: Object.freeze(["CPU", "Rally"]),
+    manual: "Use ↑ / ↓ for the left paddle. Press Z to serve. First to 15 wins.",
+    alternateManual: "Two people. One D-pad. Pass the machine after each hit and keep the rally going. You can also play solo.",
     mode(word) {
       const s = pongRAM.unpack(word);
       return s.initialized ? s.rally : 0;
@@ -39,9 +42,8 @@
       return tennisBoot[this.mode(word)];
     },
     next(word, held, pressed) {
-      if (pressed & I.mode) return tennisBoot[1 - this.mode(word)];
       const s = pongRAM.unpack(word);
-      if (!s.initialized) return tennisBoot[0];
+      if ((pressed & I.mode) || !s.initialized) return tennisBoot[switchPosition(held)];
       if (s.phase >= 2) {
         if (pressed & I.a) return this.restart(word);
         if (!s.jingle) return word;
@@ -126,25 +128,25 @@
       if (s.rally) {
         const returns = (s.rightScore << 4) | s.leftScore;
         const paddle = s.rightward ? "RIGHT PADDLE" : "LEFT PADDLE";
-        return `RALLY ${returns}  ·  ${paddle}${s.phase ? "  ·  A TO SERVE" : ""}`;
+        return `RALLY ${returns}  ·  ${paddle}${s.phase ? "  ·  Z TO SERVE" : ""}`;
       }
       const winner = s.phase === 2 ? "YOU WIN" : "CPU WINS";
-      const status = s.phase >= 2 ? `${winner} · A TO RESTART` : s.phase === 1 ? "A TO SERVE" : "IN PLAY";
+      const status = s.phase >= 2 ? `${winner} · Z TO RESTART` : s.phase === 1 ? "Z TO SERVE" : "IN PLAY";
       return `YOU ${s.leftScore}  /  CPU ${s.rightScore}  ·  ${status}`;
     }
   });
 
   const snakeRAM = fields({
     head: 6, body: 30, lengthMinusOne: 4, heading: 2, food: 6, random: 8,
-    phase: 2, divider: 2, pending: 2, initialized: 1, finalNote: 1
+    phase: 2, divider: 2, pending: 2, initialized: 1, wrap: 1
   });
   const DX = Object.freeze([0, 1, 0, -1]);
   const DY = Object.freeze([-1, 0, 1, 0]);
   const directions = Object.freeze([I.up, I.right, I.down, I.left]);
-  const snakeBoot = snakeRAM.pack({
+  const snakeBoot = Object.freeze([0, 1].map(wrap => snakeRAM.pack({
     head: 35, body: 15, lengthMinusOne: 2, heading: 1, food: 38,
-    random: 93, pending: 1, initialized: 1
-  });
+    random: 93, pending: 1, initialized: 1, wrap
+  })));
   function neighbor(position, direction, wrap = false) {
     const [x, y] = xy(position);
     const nextX = x + DX[direction];
@@ -172,16 +174,20 @@
     id: "snake",
     title: "Growing Snake",
     genre: "ARCADE",
-    boot: snakeBoot,
+    boot: snakeBoot[0],
     layout: snakeRAM,
+    modeLabels: Object.freeze(["Walls", "Wraparound"]),
     manual: "Use the D-pad to steer. Eat the lone dot and grow to 16 segments. Stay clear of the walls and your own tail.",
+    alternateManual: "Cross an edge to reappear on the other side. Eat the lone dot, grow to 16 segments, and avoid your tail.",
+    mode(word) { return snakeRAM.unpack(word).wrap; },
+    restart(word) { return snakeBoot[this.mode(word)]; },
     next(word, held, pressed) {
       const s = snakeRAM.unpack(word);
-      if (!s.initialized) return snakeBoot;
+      if ((pressed & I.mode) || !s.initialized) return snakeBoot[switchPosition(held)];
       if (s.phase) {
-        if (pressed & I.a) return snakeBoot;
-        if (!s.finalNote) return word;
-        s.finalNote = 0;
+        if (pressed & I.a) return this.restart(word);
+        if (!s.pending) return word;
+        s.pending = 0;
         return snakeRAM.pack(s);
       }
       const turn = directions.findIndex(mask => Boolean(((pressed & 15) || held) & mask));
@@ -189,13 +195,14 @@
       s.divider++;
       if (s.divider < 3) return snakeRAM.pack(s);
       s.divider = 0;
-      const head = neighbor(s.head, s.pending);
+      const head = neighbor(s.head, s.pending, s.wrap);
       const segments = snakeBody(s);
       const growing = head === s.food;
       if (!growing) segments.pop();
       if (head < 0 || segments.includes(head)) {
         s.phase = 1;
-        s.finalNote = 1;
+        // Terminal phases use the direction queue for the second ending note.
+        s.pending = 1;
       } else {
         s.heading = s.pending;
         s.head = head;
@@ -204,7 +211,7 @@
           s.lengthMinusOne = Math.min(15, s.lengthMinusOne + 1);
           if (s.lengthMinusOne === 15) {
             s.phase = 2;
-            s.finalNote = 1;
+            s.pending = 1;
           } else s.food = placeFood(s, head, segments);
         }
         const usedTrail = 2 * s.lengthMinusOne;
@@ -216,8 +223,8 @@
       const old = snakeRAM.unpack(before);
       const s = snakeRAM.unpack(after);
       if (!old.initialized || !s.initialized) return;
-      if (s.phase && s.finalNote && !old.phase) return s.phase === 2 ? 76 : 62;
-      if (s.phase && old.finalNote && !s.finalNote) return s.phase === 2 ? 88 : 54;
+      if (s.phase && s.pending && !old.phase) return s.phase === 2 ? 76 : 62;
+      if (s.phase && old.phase && old.pending && !s.pending) return s.phase === 2 ? 88 : 54;
       if (s.lengthMinusOne > old.lengthMinusOne) return 86;
     },
     video(word) {
@@ -229,30 +236,34 @@
     readout(word) {
       const s = snakeRAM.unpack(word);
       if (!s.initialized) return "REGISTER CLEARED";
-      const result = s.phase === 2 ? "FULL LENGTH · A TO RESTART" : "COLLISION · A TO RESTART";
+      const result = s.phase === 2 ? "FULL LENGTH · Z TO RESTART" : "COLLISION · Z TO RESTART";
       return `LENGTH ${s.lengthMinusOne + 1}/16${s.phase ? "  ·  " + result : ""}`;
     }
   });
 
   const breakoutRAM = fields({
     bricks: 12, x: 3, y: 3, rightward: 1, downward: 1,
-    paddle: 3, lives: 2, divider: 1, phase: 2, initialized: 1, jingle: 4
+    paddle: 3, lives: 2, divider: 1, phase: 2, initialized: 1, jingle: 4, shifting: 1
   });
-  const breakoutBoot = breakoutRAM.pack({
-    bricks: 4095, x: 3, y: 6, rightward: 1, paddle: 2, lives: 3, phase: 1, initialized: 1
-  });
+  const breakoutBoot = Object.freeze([0, 1].map(shifting => breakoutRAM.pack({
+    bricks: 4095, x: 3, y: 6, rightward: 1, paddle: 2, lives: 3, phase: 1, initialized: 1, shifting
+  })));
   const breakout = Object.freeze({
     id: "breakout",
     title: "Brick Breaker",
     genre: "ARCADE",
-    boot: breakoutBoot,
+    boot: breakoutBoot[0],
     layout: breakoutRAM,
-    manual: "Use ← / → to move the paddle. Press A to launch. Clear all 12 bricks in three lives.",
+    modeLabels: Object.freeze(["Fixed wall", "Shifting wall"]),
+    manual: "Use ← / → to move the paddle. Press Z to launch. Clear all 12 bricks in three lives.",
+    alternateManual: "Use ← / → and press Z to launch. Each paddle return shifts the top row right and the bottom row left. Bricks wrap at either end.",
+    mode(word) { return breakoutRAM.unpack(word).shifting; },
+    restart(word) { return breakoutBoot[this.mode(word)]; },
     next(word, held, pressed) {
       const s = breakoutRAM.unpack(word);
-      if (!s.initialized) return breakoutBoot;
+      if ((pressed & I.mode) || !s.initialized) return breakoutBoot[switchPosition(held)];
       if (s.phase >= 2) {
-        if (pressed & I.a) return breakoutBoot;
+        if (pressed & I.a) return this.restart(word);
         if (!s.jingle) return word;
         s.jingle = s.jingle < RONDO_ALLA_TURCA.length ? s.jingle + 1 : 0;
         return breakoutRAM.pack(s);
@@ -285,6 +296,12 @@
           if (x === s.paddle) s.rightward = 0;
           if (x === s.paddle + 2) s.rightward = 1;
           y = 6;
+          if (s.shifting) {
+            const top = s.bricks & 63;
+            const bottom = s.bricks >> 6;
+            s.bricks = (((bottom >> 1) | ((bottom & 1) << 5)) << 6) |
+              (((top << 1) & 63) | (top >> 5));
+          }
         } else {
           s.lives = Math.max(0, s.lives - 1);
           s.phase = s.lives ? 1 : 3;
@@ -303,7 +320,7 @@
       if (!old.initialized || !s.initialized) return;
       if (s.phase === 2 && s.jingle !== old.jingle) return RONDO_ALLA_TURCA[s.jingle - 1];
       if (s.lives < old.lives) return s.phase === 3 ? 52 : 58;
-      if (s.bricks < old.bricks) return 84;
+      if (s.bricks !== old.bricks && (s.bricks & old.bricks) === s.bricks) return 84;
       if (old.phase === 1 && s.phase === 0) return 76;
       if (old.phase !== 0 || s.phase !== 0) return;
       if (old.downward && !s.downward && s.y === 6) return 81;
@@ -321,7 +338,7 @@
     readout(word) {
       const s = breakoutRAM.unpack(word);
       if (!s.initialized) return "REGISTER CLEARED";
-      const status = ["IN PLAY", "A TO LAUNCH", "CLEARED · A TO RESTART", "GAME OVER · A TO RESTART"][s.phase];
+      const status = ["IN PLAY", "Z TO LAUNCH", "CLEARED · Z TO RESTART", "GAME OVER · Z TO RESTART"][s.phase];
       return `LIVES ${s.lives}  /  BRICKS ${population(BigInt(s.bricks))}  ·  ${status}`;
     }
   });
@@ -334,9 +351,12 @@
     genre: "SIMULATION",
     boot: glider,
     layout: Object.freeze({ bits: 64, description: "64 cells · one bit per cell · edges wrap" }),
-    manual: "Tap A for one generation or hold it to run. Edit the 64 cells in the memory monitor. The board wraps at the edges.",
+    modeLabels: Object.freeze(["Life", "Sparks"]),
+    manual: "Tap Z for one generation or hold it to run. Edit the 64 cells in the memory monitor. The board wraps at the edges.",
+    alternateManual: "Tap Z to advance. A dark cell lights up with exactly two live neighbors. Every lit cell goes dark on the next step.",
     next(word, held, pressed) {
       if (!((held | pressed) & I.a)) return word;
+      const sparks = Boolean(held & I.mode);
       let result = 0n;
       for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
@@ -346,7 +366,10 @@
               if ((dx || dy) && lit(word, (x + dx) & 7, (y + dy) & 7)) neighbors++;
             }
           }
-          if (neighbors === 3 || (neighbors === 2 && lit(word, x, y))) result |= pixel(x, y);
+          const alive = lit(word, x, y);
+          if (sparks ? !alive && neighbors === 2 : neighbors === 3 || (neighbors === 2 && alive)) {
+            result |= pixel(x, y);
+          }
         }
       }
       return result;
@@ -355,7 +378,7 @@
       if (input & I.a) return LIFE_SCALE[population(after) % LIFE_SCALE.length];
     },
     video: word => word,
-    readout: word => `POPULATION ${population(word)}  ·  A ADVANCES GENERATION`
+    readout: word => `POPULATION ${population(word)}  ·  Z ADVANCES GENERATION`
   });
 
   globalThis.A64_LIBRARY = Object.freeze([pong, snake, breakout, life]);
