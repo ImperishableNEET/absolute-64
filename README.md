@@ -19,6 +19,11 @@ Open [index.html](index.html) in a modern browser. The console and four cartridg
 
 Escape pauses or resumes the clock. The on-screen buttons also accept mouse and touch input.
 
+## 1996 launch campaign
+
+<a href="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png"><img src="promotional/Absolute%2064%20-%20Magazine%20Ad%20with%20Display.png" width="290" alt="1996 magazine ad with Pong on a CRT, 64-bit processing, and a $199.99 price"></a>
+<a href="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png"><img src="promotional/Absolute%2064%20-%20Retail%20Preview%20with%20Displays.png" width="290" alt="1996 retail preview with the native 8 by 8 displays for Pong, Snake, Breakout, and Conway’s Game of Life"></a>
+
 ## Entire system memory
 
 The memory panel exposes all 64 bits in screen order. **View raw RAM** maps bit 0 to the top-left pixel and bit 63 to the bottom-right pixel. A selected cartridge can instead map those same bits to its own 8 × 8 image. Toggle a bit, invert all 64 bits, or factory-reset them to zero. These operations pause the clock so the new word can be inspected.
