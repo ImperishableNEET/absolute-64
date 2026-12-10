@@ -137,7 +137,7 @@ test("Wraparound Snake crosses an edge and preserves its mode within 64 bits", (
   assert.equal(hardware.word, snake.boot);
 });
 
-test("Block Drop rotates, stays inside the well, and uses its gravity mode", () => {
+test("Block Drop rotates, stays inside the well, and boots Mini with a domino", () => {
   const hardware = createMachine();
   const { layout } = blockDrop;
   assert.equal(layout.bits, 64);
@@ -152,10 +152,34 @@ test("Block Drop rotates, stays inside the well, and uses its gravity mode", () 
   hardware.clock(blockDrop);
   assert.equal(layout.unpack(hardware.word).y, 1);
   hardware.clock(blockDrop, INPUT.mode, INPUT.mode);
+  assert.match(blockDrop.readout(hardware.word), /NEXT CORNER/);
+  assert.ok(hardware.video(blockDrop) & pixel(3, 0));
+  assert.equal(hardware.video(blockDrop) & pixel(4, 0), 0n);
+  hardware.clock(blockDrop, INPUT.mode);
+  hardware.clock(blockDrop, INPUT.mode);
+  assert.equal(layout.unpack(hardware.word).y, 0);
   hardware.clock(blockDrop, INPUT.mode);
   hardware.clock(blockDrop, INPUT.mode);
   assert.equal(layout.unpack(hardware.word).y, 1);
   assert.equal(blockDrop.mode(hardware.word), 1);
+});
+
+test("Block Drop Mini clears a row from boot using the original three-piece opening", () => {
+  const hardware = createMachine();
+  hardware.clock(blockDrop, INPUT.mode, INPUT.mode);
+  const moves = [INPUT.left, INPUT.a, INPUT.right, INPUT.a, INPUT.up,
+    INPUT.right, INPUT.right, INPUT.right, INPUT.a];
+  const notes = [];
+  for (const move of moves) {
+    const before = hardware.word;
+    hardware.clock(blockDrop, INPUT.mode | move, move);
+    const note = blockDrop.note(before, hardware.word);
+    if (note !== undefined) notes.push(note);
+  }
+  assert.match(blockDrop.readout(hardware.word), /ROWS 1\/15/);
+  assert.deepEqual(notes, [64, 64, 91]);
+  hardware.clock(blockDrop, 0, INPUT.mode);
+  assert.equal(hardware.word, blockDrop.boot);
 });
 
 test("Block Drop clears multiple rows on one drop and compacts cells above them", () => {
@@ -174,7 +198,7 @@ test("Block Drop clears multiple rows on one drop and compacts cells above them"
 
 test("Block Drop detects a blocked spawn and restarts in the selected mode", () => {
   const { layout } = blockDrop;
-  const before = layout.pack({ board: 2, x: 1, y: 6, sequence: 70, initialized: 1, overdrive: 1 });
+  const before = layout.pack({ board: 2, x: 3, y: 6, sequence: 0, initialized: 1, mini: 1 });
   const after = blockDrop.next(before, 0, INPUT.a);
   assert.equal(layout.unpack(after).gameOver, 1);
   assert.match(blockDrop.readout(after), /STACK JAM/);
