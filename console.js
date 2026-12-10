@@ -58,6 +58,8 @@
   let lastImage;
   let nextPulse;
 
+  const cartridgePreview = cartridge => cartridge.icon ?? cartridge.video(cartridge.boot);
+
   function paint(context, pattern) {
     context.fillStyle = "#000000";
     context.fillRect(0, 0, 8, 8);
@@ -177,6 +179,7 @@
     const label = byId("cartridge-label");
     byId("cartridge-slot").hidden = !rom;
     label.textContent = rom?.title ?? "";
+    if (rom) paint(byId("cartridge-mark").getContext("2d"), cartridgePreview(rom));
     byId("eject").disabled = !rom;
     for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));
     setPower(cartridge ? true : powered);
@@ -221,7 +224,7 @@
     thumbnail.width = 8;
     thumbnail.height = 8;
     thumbnail.setAttribute("aria-hidden", "true");
-    paint(thumbnail.getContext("2d"), cartridge.icon ?? cartridge.video(cartridge.boot));
+    paint(thumbnail.getContext("2d"), cartridgePreview(cartridge));
     const title = document.createElement("strong");
     title.textContent = cartridge.title;
     button.append(thumbnail, title);

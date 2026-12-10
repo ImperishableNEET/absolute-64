@@ -61,7 +61,7 @@ button:disabled { cursor: default; opacity: .52; }
   --cabinet-photo: url("assets/absolute64-cabinet.webp?v=top-slot");
 }
 .cabinet:has(.cartridge-slot:not([hidden])) {
-  --cabinet-photo: url("assets/absolute64-cabinet-with-cartridge.webp");
+  --cabinet-photo: url("assets/absolute64-cabinet-with-cartridge.webp?v=blue-label");
 }
 .cabinet-art {
   display: block;
@@ -80,18 +80,25 @@ button:disabled { cursor: default; opacity: .52; }
 .cabinet:has(.cartridge-slot:not([hidden])) .cabinet-art-loaded { visibility: visible; }
 .cartridge-slot {
   position: absolute;
-  left: 31.5%;
+  left: 29%;
   top: 9.8%;
-  width: 39.7%;
+  width: 42.8%;
   height: 3.55%;
   display: grid;
-  place-items: center;
-  color: #2b2520;
-  font-size: clamp(7.5px, 2.9cqi, 13.5px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7cqi;
+  padding-inline: 1.35cqi .85cqi;
+  color: #fffaf0;
+  font-size: clamp(7px, 2.55cqi, 12px);
   letter-spacing: -.025em;
-  text-align: center;
   white-space: nowrap;
   pointer-events: none;
+}
+#cartridge-mark {
+  width: clamp(11px, 4.35cqi, 21px);
+  height: auto;
+  border: max(1px, .42cqi) solid #b63b30;
 }
 .bezel {
   position: absolute;
