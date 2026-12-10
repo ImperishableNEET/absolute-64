@@ -175,6 +175,7 @@
     title: "Growing Snake",
     genre: "ARCADE",
     boot: snakeBoot[0],
+    icon: line(1, 5, 4, false) | line(4, 3, 2, true) | pixel(6, 2),
     layout: snakeRAM,
     modeLabels: Object.freeze(["Walls", "Wraparound"]),
     manual: "Use the D-pad to steer. Eat the lone dot and grow to 16 segments. Stay clear of the walls and your own tail.",

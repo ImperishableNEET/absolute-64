@@ -78,8 +78,21 @@ button:disabled { cursor: default; opacity: .52; }
 }
 .cabinet:has(.cartridge-slot:not([hidden])) .cabinet-art { visibility: hidden; }
 .cabinet:has(.cartridge-slot:not([hidden])) .cabinet-art-loaded { visibility: visible; }
+.cabinet:has(.cartridge-slot:not([hidden]))::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  /* Follow the cartridge shell in the loaded cabinet photo. */
+  clip-path: polygon(25.7% 8.2%, 26.4% 7.3%, 28% 6.9%, 72% 6.9%,
+    73.5% 7.4%, 74.3% 8.2%, 74.3% 14.6%, 73.7% 14.9%, 26.4% 14.9%, 25.7% 14.6%);
+  background: var(--cabinet-photo) center / 100% 100% no-repeat;
+  filter: brightness(.84);
+  pointer-events: none;
+  content: "";
+}
 .cartridge-slot {
   position: absolute;
+  z-index: 2;
   left: 28.64%;
   top: 9.53%;
   width: 43.37%;
@@ -87,27 +100,38 @@ button:disabled { cursor: default; opacity: .52; }
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  color: #fffaf0;
+  color: #f5f3eb;
   font-size: 5.8cqi;
   letter-spacing: -.025em;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
+  border-radius: .18cqi;
+  box-shadow: 0 .16cqi .22cqi #0009;
+}
+.cartridge-slot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(167deg, #fff0 12%, #fff1 38%, #fff0 69%),
+    linear-gradient(#ffffff12, transparent 22%, transparent 78%, #0002);
+  box-shadow: inset 0 0 0 .13cqi #0003;
+  content: "";
 }
 .cartridge-frame {
   display: flex;
   padding-inline: .55cqi .8cqi;
-  background: #b63b30;
+  background: #a8372e;
 }
 #cartridge-mark {
   width: 5.44cqi;
   height: 5.44cqi;
-  border: max(1px, .5cqi) solid #b63b30;
+  border: max(1px, .5cqi) solid #a8372e;
 }
 .cartridge-title {
   position: relative;
   height: 100%;
-  margin-inline: .85cqi;
+  margin-inline: 1.35cqi;
 }
 #cartridge-label {
   position: absolute;
