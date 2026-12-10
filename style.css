@@ -88,16 +88,33 @@ button:disabled { cursor: default; opacity: .52; }
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   color: #fffaf0;
-  font-size: clamp(7px, 2.55cqi, 12px);
+  font-size: 5.8cqi;
   letter-spacing: -.025em;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
 }
+.cartridge-frame {
+  display: flex;
+  padding-inline: .55cqi .8cqi;
+  background: #b63b30;
+}
 #cartridge-mark {
   width: 5.44cqi;
   height: 5.44cqi;
   border: max(1px, .5cqi) solid #b63b30;
+}
+.cartridge-title {
+  position: relative;
+  height: 100%;
+  margin-inline: .85cqi;
+}
+#cartridge-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  transform: translate(-50%, -50%) scaleX(var(--title-scale, 1));
 }
 .bezel {
   position: absolute;

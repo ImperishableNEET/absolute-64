@@ -59,6 +59,16 @@
   let nextPulse;
 
   const cartridgePreview = cartridge => cartridge.icon ?? cartridge.video(cartridge.boot);
+  const cartridgeLabel = byId("cartridge-label");
+  const cartridgeTitle = cartridgeLabel.parentElement;
+  const fitCartridgeTitle = new ResizeObserver(() => {
+    if (cartridgeLabel.offsetWidth) {
+      const scale = Math.min(1, cartridgeTitle.clientWidth / cartridgeLabel.offsetWidth);
+      cartridgeLabel.style.setProperty("--title-scale", scale);
+    }
+  });
+  fitCartridgeTitle.observe(cartridgeTitle);
+  fitCartridgeTitle.observe(cartridgeLabel);
 
   function paint(context, pattern) {
     context.fillStyle = "#000000";
@@ -176,9 +186,8 @@
     byId("allocation").textContent = rom ?
       `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
       "The empty slot displays each bit as one pixel.";
-    const label = byId("cartridge-label");
     byId("cartridge-slot").hidden = !rom;
-    label.textContent = rom?.title ?? "";
+    cartridgeLabel.textContent = rom?.title ?? "";
     if (rom) paint(byId("cartridge-mark").getContext("2d"), cartridgePreview(rom));
     byId("eject").disabled = !rom;
     for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));
