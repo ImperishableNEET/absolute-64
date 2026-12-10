@@ -24,7 +24,7 @@ Escape pauses or resumes the clock. The on-screen buttons also accept mouse and 
 
 Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. In **Rally**, the ball moves twice as fast and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
 
-After a point, the LEDs show your score above the CPU’s score until you serve again. In Rally, a miss ends the streak and shows the return count if you made at least one return. The digits are stored in cartridge ROM and drawn from the existing score bits.
+After a point, the LEDs show your score in the upper left and the CPU’s in the lower right until you serve again. In Rally, a miss ends the streak and shows the return count if you made at least one return. The digits are stored in cartridge ROM and drawn from the existing score bits.
 
 The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
 

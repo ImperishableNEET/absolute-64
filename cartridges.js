@@ -18,13 +18,14 @@
   const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
-  // CPU scores stack in two rows of digits. Rally uses narrower digits so 255 fits.
+  // CPU scores sit in opposite corners. Rally uses narrower digits so 255 fits.
   const tennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
   const rallyDigits = ["35553", "13111", "31223", "31113", "55311",
     "32313", "32353", "31111", "35353", "35313"];
-  function tennisNumber(value, top, width, digits) {
+  function tennisNumber(value, top, width, digits, align = "center") {
     const number = String(value);
-    const left = Math.floor((9 - number.length * (width + 1)) / 2);
+    const blankColumns = 8 - (number.length * (width + 1) - 1);
+    const left = align === "left" ? 0 : align === "right" ? blankColumns : Math.floor(blankColumns / 2);
     let pattern = 0n;
     for (let index = 0; index < number.length; index++) {
       const digit = digits[Number(number[index])];
@@ -53,7 +54,7 @@
     boot: tennisBoot[0],
     layout: pongRAM,
     modeLabels: Object.freeze(["CPU", "Rally"]),
-    manual: "Use ↑ / ↓ for the left paddle. Press Z to serve. Between serves, your score is above the CPU’s. First to 15 wins.",
+    manual: "Use ↑ / ↓ for the left paddle. Press Z to serve. Your score is upper left and the CPU’s is lower right. First to 15 wins.",
     alternateManual: "Two people. One D-pad. Pass the machine after each hit and keep the rally going. The LEDs count your returns after a miss. You can also play solo.",
     mode(word) {
       const s = pongRAM.unpack(word);
@@ -142,8 +143,8 @@
       if (!s.initialized) return 0n;
       if (s.phase && (s.leftScore || s.rightScore)) {
         if (s.rally) return tennisNumber((s.rightScore << 4) | s.leftScore, 1, 2, rallyDigits);
-        return tennisNumber(s.leftScore, 0, 3, tennisDigits) |
-          line(1, 3, 6, false) | tennisNumber(s.rightScore, 5, 3, tennisDigits);
+        return tennisNumber(s.leftScore, 0, 3, tennisDigits, "left") |
+          tennisNumber(s.rightScore, 5, 3, tennisDigits, "right");
       }
       return line(0, Math.min(s.leftPaddle, 6), 2, true) |
         line(7, Math.min(s.rightPaddle, 6), 2, true) | pixel(s.x, s.y);

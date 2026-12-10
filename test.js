@@ -97,7 +97,7 @@ test("Rally hands the D-pad to the receiver immediately after a return", () => {
 
 test("Tennis renders scores from the latch between serves and returns to the court on serve", () => {
   const waiting = pong.layout.unpack(pong.boot);
-  const cpuScore = pong.layout.pack({ ...waiting, leftScore: 15, rightScore: 8, phase: 2 });
+  const cpuScore = pong.layout.pack({ ...waiting, leftScore: 15, rightScore: 14, phase: 2 });
   const rallyScore = pong.layout.pack({ ...waiting, leftScore: 15, rightScore: 15, rally: 1 });
   const rows = word => {
     const pattern = pong.video(word);
@@ -105,8 +105,8 @@ test("Tennis renders scores from the latch between serves and returns to the cou
       Array.from({ length: 8 }, (_, x) => pattern & pixel(x, y) ? "#" : ".").join(""));
   };
   assert.deepEqual(rows(cpuScore), [
-    ".#..##..", "##...##.", ".#..###.", ".######.",
-    "........", "..###...", "...#....", "..###..."
+    ".#..##..", "##...##.", ".#..###.", "........",
+    "........", "..#..#.#", ".##..###", "..#....#"
   ]);
   assert.deepEqual(rows(rallyScore), [
     "........", "##.##.##", ".#.#..#.", "#..##.##",
