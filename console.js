@@ -1,0 +1,244 @@
+"use strict";
+
+(() => {
+  const { INPUT, CLOCK_HZ, createMachine } = A64;
+  const PULSE_MS = 1000 / CLOCK_HZ;
+  const byId = id => document.getElementById(id);
+  const screen = byId("screen");
+  const context = screen.getContext("2d", { alpha: false });
+  const controller = [...document.querySelectorAll("[data-input]")];
+  const logicalKeys = new Map([
+    ["ArrowUp", INPUT.up], ["ArrowRight", INPUT.right],
+    ["ArrowDown", INPUT.down], ["ArrowLeft", INPUT.left],
+    ["KeyZ", INPUT.a], ["Space", INPUT.a],
+    ["KeyW", INPUT.p2Up], ["KeyS", INPUT.p2Down]
+  ]);
+  const heldByDevice = new Map();
+  const slots = new Map();
+  const bitButtons = [];
+  let rom = null;
+  const machine = createMachine();
+  let powered = true;
+  let paused = false;
+  let raw = false;
+  let pressed = 0;
+  let lastWord;
+  let lastImage;
+  let nextPulse;
+
+  function paint(context, pattern) {
+    context.fillStyle = "#000000";
+    context.fillRect(0, 0, 8, 8);
+    context.fillStyle = "#ffffff";
+    for (let i = 0; i < 64; i++) {
+      if (pattern & (1n << BigInt(i))) context.fillRect(i & 7, i >> 3, 1, 1);
+    }
+  }
+  function heldInput() {
+    let held = 0;
+    for (const mask of heldByDevice.values()) held |= mask;
+    return held;
+  }
+  function refreshController() {
+    const held = heldInput();
+    for (const button of controller) {
+      button.classList.toggle("active", Boolean(held & INPUT[button.dataset.input]));
+      button.disabled = !rom || !powered || paused;
+    }
+  }
+  function hold(device, mask) {
+    if (!powered || paused || !rom || heldByDevice.has(device)) return;
+    pressed |= mask & ~heldInput();
+    heldByDevice.set(device, mask);
+    refreshController();
+  }
+  function release(device) {
+    heldByDevice.delete(device);
+    refreshController();
+  }
+  function clearInput() {
+    pressed = 0;
+    heldByDevice.clear();
+    refreshController();
+  }
+  function announce(value) {
+    byId("announcement").textContent = value;
+  }
+  function draw() {
+    const word = machine.word;
+    const image = !powered ? 0n : (raw ? word : machine.video(rom));
+    if (image !== lastImage) {
+      lastImage = image;
+      paint(context, image);
+    }
+    if (word !== lastWord) {
+      lastWord = word;
+      byId("word").value = `0x${word.toString(16).padStart(16, "0").toUpperCase()}`;
+      for (let i = 0; i < bitButtons.length; i++) {
+        bitButtons[i].setAttribute("aria-pressed", String(Boolean(word & (1n << BigInt(i)))));
+      }
+    }
+    const gameStatus = rom ? rom.readout(word) : "NO CARTRIDGE";
+    const status = !powered ? "POWER OFF" : (paused ? "PAUSED  ·  " : "") + gameStatus;
+    if (byId("readout").textContent !== status) byId("readout").textContent = status;
+  }
+  function setPaused(value) {
+    paused = powered && value;
+    byId("pause").setAttribute("aria-pressed", String(paused));
+    byId("pause").textContent = paused ? "RUN" : "PAUSE";
+    byId("step").disabled = !powered || !paused || !rom;
+    nextPulse = undefined;
+    clearInput();
+    draw();
+  }
+  function setPower(value) {
+    powered = value;
+    byId("power").setAttribute("aria-pressed", String(powered));
+    byId("lamp").classList.toggle("off", !powered);
+    for (const id of ["pause", "invert", "factory-reset"]) byId(id).disabled = !powered;
+    byId("restart").disabled = !powered || !rom;
+    for (const button of bitButtons) button.disabled = !powered;
+    // The standby-backed register retains the exact same word with video off.
+    setPaused(false);
+  }
+  function insert(cartridge) {
+    rom = cartridge;
+    if (rom) machine.boot(rom);
+    byId("instructions").textContent = rom?.manual ??
+      "Select a cartridge to play. With the slot empty, the screen displays the register directly.";
+    byId("allocation").textContent = rom ?
+      `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
+      "The empty slot displays each bit as one pixel.";
+    byId("player-two").hidden = rom?.id !== "pong";
+    byId("eject").disabled = !rom;
+    for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));
+    setPower(cartridge ? true : powered);
+    if (rom) {
+      screen.focus({ preventScroll: true });
+      announce(`${rom.title} inserted. ${rom.manual}`);
+    } else {
+      announce("Cartridge ejected.");
+    }
+  }
+
+  for (let i = 0; i < 64; i++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", `Bit ${i}`);
+    button.setAttribute("aria-pressed", "false");
+    button.title = `Bit ${i}`;
+    button.addEventListener("click", () => {
+      if (!powered) return;
+      machine.flipBit(i);
+      setPaused(true);
+    });
+    bitButtons.push(button);
+    byId("bits").append(button);
+  }
+  for (const cartridge of A64_LIBRARY) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "cart";
+    button.dataset.cartridge = cartridge.id;
+    button.setAttribute("aria-pressed", "false");
+    const thumbnail = document.createElement("canvas");
+    thumbnail.width = 8;
+    thumbnail.height = 8;
+    thumbnail.setAttribute("aria-hidden", "true");
+    paint(thumbnail.getContext("2d"), cartridge.video(cartridge.boot));
+    const caption = document.createElement("span");
+    const title = document.createElement("strong");
+    title.textContent = cartridge.title;
+    const genre = document.createElement("small");
+    genre.textContent = cartridge.genre;
+    caption.append(title, genre);
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "▶";
+    button.append(thumbnail, caption, arrow);
+    button.addEventListener("click", () => insert(cartridge));
+    slots.set(cartridge, button);
+    byId("slots").append(button);
+  }
+
+  byId("power").addEventListener("click", () => setPower(!powered));
+  byId("pause").addEventListener("click", () => setPaused(!paused));
+  byId("step").addEventListener("click", () => {
+    machine.clock(rom);
+    draw();
+  });
+  byId("eject").addEventListener("click", () => insert(null));
+  byId("restart").addEventListener("click", () => {
+    machine.boot(rom);
+    setPaused(false);
+  });
+  byId("invert").addEventListener("click", () => {
+    machine.invert();
+    setPaused(true);
+    announce("All 64 bits inverted. The clock is paused.");
+  });
+  byId("factory-reset").addEventListener("click", () => {
+    machine.reset();
+    setPaused(true);
+    announce("All 64 bits cleared. The clock is paused.");
+  });
+  byId("video-mode").addEventListener("click", () => {
+    raw = !raw;
+    byId("video-mode").setAttribute("aria-pressed", String(raw));
+    byId("video-mode").textContent = raw ? "VIEW CARTRIDGE VIDEO" : "VIEW RAW RAM";
+    draw();
+  });
+  for (const button of controller) {
+    const mask = INPUT[button.dataset.input];
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      hold(event.pointerId, mask);
+    });
+    for (const kind of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      button.addEventListener(kind, event => release(event.pointerId));
+    }
+    button.addEventListener("click", event => {
+      if (event.detail === 0) {
+        hold("controller-click", mask);
+        release("controller-click");
+      }
+    });
+  }
+  window.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === "Escape" && powered && !event.repeat) {
+      setPaused(!paused);
+      return;
+    }
+    const mask = logicalKeys.get(event.code);
+    if (!mask || !rom || !powered || paused ||
+        (event.code === "Space" && event.target.closest?.("button"))) return;
+    event.preventDefault();
+    if (!event.repeat) hold(event.code, mask);
+  });
+  window.addEventListener("keyup", event => release(event.code));
+  window.addEventListener("blur", () => {
+    if (powered && rom) setPaused(true);
+    else clearInput();
+  });
+
+  // The browser models the external oscillator and controller. The cartridge
+  // never sees host time, input history, or anything beyond the current pulse.
+  function frame(now) {
+    if (powered && rom && !paused) {
+      nextPulse ??= now + PULSE_MS;
+      if (now >= nextPulse) {
+        machine.clock(rom, heldInput() | pressed, pressed);
+        pressed = 0;
+        nextPulse += PULSE_MS;
+        if (nextPulse < now) nextPulse = now + PULSE_MS;
+        draw();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  setPower(true);
+  requestAnimationFrame(frame);
+})();

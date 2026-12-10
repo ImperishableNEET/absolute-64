@@ -1,0 +1,267 @@
+"use strict";
+
+(() => {
+  const { INPUT: I, pixel, lit, fields, population } = A64;
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const axis = (input, positive, negative) => Number(Boolean(input & positive)) - Number(Boolean(input & negative));
+  const line = (x, y, length, vertical) => {
+    let pattern = 0n;
+    for (let i = 0; i < length; i++) {
+      pattern |= pixel(x + (vertical ? 0 : i), y + (vertical ? i : 0));
+    }
+    return pattern;
+  };
+  const xy = position => [position & 7, position >> 3];
+  const spot = position => 1n << BigInt(position);
+
+  const pongRAM = fields({
+    x: 3, y: 3, rightward: 1, downward: 1,
+    leftPaddle: 3, rightPaddle: 3, leftScore: 4, rightScore: 4,
+    divider: 2, phase: 2, initialized: 1
+  });
+  const pongBoot = pongRAM.pack({
+    x: 3, y: 3, rightward: 1, downward: 1, leftPaddle: 3, rightPaddle: 3, phase: 1, initialized: 1
+  });
+  const pong = Object.freeze({
+    id: "pong",
+    title: "Pong",
+    genre: "TWO PLAYERS",
+    boot: pongBoot,
+    layout: pongRAM,
+    manual: "Player 1 uses ↑ / ↓. Player 2 uses W / S. Press A to serve after each point. First to 15 wins.",
+    next(word, held, pressed) {
+      const s = pongRAM.unpack(word);
+      if (!s.initialized) return pongBoot;
+      if (s.phase >= 2) return pressed & I.a ? pongBoot : word;
+      s.leftPaddle = clamp(s.leftPaddle + axis(held, I.down, I.up), 0, 6);
+      s.rightPaddle = clamp(s.rightPaddle + axis(held, I.p2Down, I.p2Up), 0, 6);
+      if (s.phase === 1) {
+        if (pressed & I.a) s.phase = 0;
+        return pongRAM.pack(s);
+      }
+      s.divider = (s.divider + 1) & 3;
+      if (s.divider) return pongRAM.pack(s);
+      if (s.y === 0) s.downward = 1;
+      if (s.y === 7) s.downward = 0;
+      const nextY = s.y + (s.downward ? 1 : -1);
+      const nextX = s.x + (s.rightward ? 1 : -1);
+      if (nextX > 0 && nextX < 7) {
+        s.x = nextX;
+        s.y = nextY;
+      } else {
+        const paddle = s.rightward ? s.rightPaddle : s.leftPaddle;
+        if (nextY === paddle || nextY === paddle + 1) {
+          s.rightward ^= 1;
+          s.x = clamp(nextX, 1, 6);
+          s.y = nextY;
+        } else {
+          if (s.rightward) s.leftScore = Math.min(15, s.leftScore + 1);
+          else s.rightScore = Math.min(15, s.rightScore + 1);
+          s.phase = s.leftScore === 15 ? 2 : s.rightScore === 15 ? 3 : 1;
+          s.x = s.rightward ? 3 : 4;
+          s.y = 3;
+          s.downward = (s.leftScore + s.rightScore) & 1;
+        }
+      }
+      return pongRAM.pack(s);
+    },
+    video(word) {
+      const s = pongRAM.unpack(word);
+      if (!s.initialized) return 0n;
+      return line(0, Math.min(s.leftPaddle, 6), 2, true) |
+        line(7, Math.min(s.rightPaddle, 6), 2, true) | pixel(s.x, s.y);
+    },
+    readout(word) {
+      const s = pongRAM.unpack(word);
+      if (!s.initialized) return "REGISTER CLEARED";
+      const status = ["IN PLAY", "A TO SERVE", "PLAYER 1 WINS · A TO RESTART", "PLAYER 2 WINS · A TO RESTART"][s.phase];
+      return `P1 ${s.leftScore}  /  P2 ${s.rightScore}  ·  ${status}`;
+    }
+  });
+
+  const snakeRAM = fields({
+    head: 6, body: 30, lengthMinusOne: 4, heading: 2, food: 6, random: 8,
+    phase: 2, divider: 2, pending: 2, initialized: 1
+  });
+  const DX = Object.freeze([0, 1, 0, -1]);
+  const DY = Object.freeze([-1, 0, 1, 0]);
+  const directions = Object.freeze([I.up, I.right, I.down, I.left]);
+  const snakeBoot = snakeRAM.pack({
+    head: 35, body: 15, lengthMinusOne: 2, heading: 1, food: 38,
+    random: 93, pending: 1, initialized: 1
+  });
+  function neighbor(position, direction, wrap = false) {
+    const [x, y] = xy(position);
+    const nextX = x + DX[direction];
+    const nextY = y + DY[direction];
+    if (wrap) return ((nextY & 7) << 3) | (nextX & 7);
+    return nextX < 0 || nextX > 7 || nextY < 0 || nextY > 7 ? -1 : nextY * 8 + nextX;
+  }
+  function snakeBody(s) {
+    const segments = [s.head];
+    for (let i = 0; i < s.lengthMinusOne; i++) {
+      segments.push(neighbor(segments[i], (s.body >>> (2 * i)) & 3, true));
+    }
+    return segments;
+  }
+  function placeFood(s, head, segments) {
+    s.random = s.random || 93;
+    s.random ^= (s.random << 7) & 255;
+    s.random ^= s.random >> 5;
+    s.random ^= (s.random << 3) & 255;
+    let cell = s.random & 63;
+    while (cell === head || segments.includes(cell)) cell = (cell + 1) & 63;
+    return cell;
+  }
+  const snake = Object.freeze({
+    id: "snake",
+    title: "Snake",
+    genre: "ARCADE",
+    boot: snakeBoot,
+    layout: snakeRAM,
+    manual: "Use the D-pad to steer. Eat the lone dot and grow to 16 segments. Stay clear of the walls and your own tail.",
+    next(word, held, pressed) {
+      const s = snakeRAM.unpack(word);
+      if (!s.initialized) return snakeBoot;
+      if (s.phase) return pressed & I.a ? snakeBoot : word;
+      const turn = directions.findIndex(mask => Boolean(((pressed & 15) || held) & mask));
+      if (turn !== -1 && turn !== ((s.heading + 2) & 3)) s.pending = turn;
+      s.divider++;
+      if (s.divider < 3) return snakeRAM.pack(s);
+      s.divider = 0;
+      const head = neighbor(s.head, s.pending);
+      const segments = snakeBody(s);
+      const growing = head === s.food;
+      if (!growing) segments.pop();
+      if (head < 0 || segments.includes(head)) {
+        s.phase = 1;
+      } else {
+        s.heading = s.pending;
+        s.head = head;
+        s.body = ((s.body << 2) | ((s.heading + 2) & 3)) & 0x3fffffff;
+        if (growing) {
+          s.lengthMinusOne = Math.min(15, s.lengthMinusOne + 1);
+          if (s.lengthMinusOne === 15) s.phase = 2;
+          else s.food = placeFood(s, head, segments);
+        }
+        const usedTrail = 2 * s.lengthMinusOne;
+        s.body &= (1 << usedTrail) - 1;
+      }
+      return snakeRAM.pack(s);
+    },
+    video(word) {
+      const s = snakeRAM.unpack(word);
+      if (!s.initialized) return 0n;
+      const food = s.phase === 2 ? 0n : spot(s.food);
+      return snakeBody(s).reduce((image, cell) => image | spot(cell), food);
+    },
+    readout(word) {
+      const s = snakeRAM.unpack(word);
+      if (!s.initialized) return "REGISTER CLEARED";
+      const result = s.phase === 2 ? "FULL LENGTH · A TO RESTART" : "COLLISION · A TO RESTART";
+      return `LENGTH ${s.lengthMinusOne + 1}/16${s.phase ? "  ·  " + result : ""}`;
+    }
+  });
+
+  const breakoutRAM = fields({
+    bricks: 12, x: 3, y: 3, rightward: 1, downward: 1,
+    paddle: 3, lives: 2, divider: 1, phase: 2, initialized: 1
+  });
+  const breakoutBoot = breakoutRAM.pack({
+    bricks: 4095, x: 3, y: 6, rightward: 1, paddle: 2, lives: 3, phase: 1, initialized: 1
+  });
+  const breakout = Object.freeze({
+    id: "breakout",
+    title: "Breakout",
+    genre: "ARCADE",
+    boot: breakoutBoot,
+    layout: breakoutRAM,
+    manual: "Use ← / → to move the paddle. Press A to launch. Clear all 12 bricks in three lives.",
+    next(word, held, pressed) {
+      const s = breakoutRAM.unpack(word);
+      if (!s.initialized) return breakoutBoot;
+      if (s.phase >= 2) return pressed & I.a ? breakoutBoot : word;
+      s.paddle = clamp(s.paddle + axis(held, I.right, I.left), 0, 5);
+      if (s.phase === 1) {
+        s.x = s.paddle + 1;
+        s.y = 6;
+        if (pressed & I.a) s.phase = 0;
+        return breakoutRAM.pack(s);
+      }
+      s.divider ^= 1;
+      if (s.divider) return breakoutRAM.pack(s);
+      if (s.x === 0) s.rightward = 1;
+      if (s.x === 7) s.rightward = 0;
+      if (s.y === 0) s.downward = 1;
+      let x = s.x + (s.rightward ? 1 : -1);
+      let y = Math.min(7, s.y + (s.downward ? 1 : -1));
+      const brick = y <= 1 && x >= 1 && x <= 6 ? 1 << (y * 6 + x - 1) : 0;
+      if (s.bricks & brick) {
+        s.bricks ^= brick;
+        s.downward ^= 1;
+        if (!s.bricks) s.phase = 2;
+      } else if (y === 7 && s.downward) {
+        if (x >= s.paddle && x <= s.paddle + 2) {
+          s.downward = 0;
+          if (x === s.paddle) s.rightward = 0;
+          if (x === s.paddle + 2) s.rightward = 1;
+          y = 6;
+        } else {
+          s.lives = Math.max(0, s.lives - 1);
+          s.phase = s.lives ? 1 : 3;
+          s.downward = 0;
+          x = s.paddle + 1;
+          y = 6;
+        }
+      }
+      s.x = x;
+      s.y = y;
+      return breakoutRAM.pack(s);
+    },
+    video(word) {
+      const s = breakoutRAM.unpack(word);
+      if (!s.initialized) return 0n;
+      let image = line(Math.min(s.paddle, 5), 7, 3, false) | pixel(s.x, s.y);
+      for (let bit = 0; bit < 12; bit++) {
+        if (s.bricks & (1 << bit)) image |= pixel(1 + bit % 6, Math.floor(bit / 6));
+      }
+      return image;
+    },
+    readout(word) {
+      const s = breakoutRAM.unpack(word);
+      if (!s.initialized) return "REGISTER CLEARED";
+      const status = ["IN PLAY", "A TO LAUNCH", "CLEARED · A TO RESTART", "GAME OVER · A TO RESTART"][s.phase];
+      return `LIVES ${s.lives}  /  BRICKS ${population(BigInt(s.bricks))}  ·  ${status}`;
+    }
+  });
+
+  const glider = pixel(3, 2) | pixel(4, 3) | line(2, 4, 3, false);
+  const life = Object.freeze({
+    id: "life",
+    title: "Conway’s Game of Life",
+    genre: "CELLULAR AUTOMATON",
+    boot: glider,
+    layout: Object.freeze({ bits: 64, description: "64 cells · one bit per cell · edges wrap" }),
+    manual: "Tap A for one generation or hold it to run. Edit the 64 cells in the memory monitor. The board wraps at the edges.",
+    next(word, held, pressed) {
+      if (!((held | pressed) & I.a)) return word;
+      let result = 0n;
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          let neighbors = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if ((dx || dy) && lit(word, (x + dx) & 7, (y + dy) & 7)) neighbors++;
+            }
+          }
+          if (neighbors === 3 || (neighbors === 2 && lit(word, x, y))) result |= pixel(x, y);
+        }
+      }
+      return result;
+    },
+    video: word => word,
+    readout: word => `POPULATION ${population(word)}  ·  A ADVANCES GENERATION`
+  });
+
+  globalThis.A64_LIBRARY = Object.freeze([pong, snake, breakout, life]);
+})();

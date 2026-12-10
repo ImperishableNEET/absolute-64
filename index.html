@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151a20">
+  <title>Absolute 64</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="machine.js" defer></script>
+  <script src="cartridges.js" defer></script>
+  <script src="console.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">▥</span> ABSOLUTE <strong>64</strong></div>
+    <div class="mast-meta">HOME ENTERTAINMENT SYSTEM <span>/</span> 1996</div>
+    <div class="price">$199.99</div>
+  </header>
+  <main>
+    <div class="hero">
+      <div>
+        <div class="overline"><span></span> ABSOLUTE SYSTEMS</div>
+        <h1>Absolute <em>64</em></h1>
+      </div>
+      <p class="tagline">We eliminated the megabytes.<br><strong>Every bit counts.</strong></p>
+    </div>
+    <div class="workbench">
+      <section class="deck" aria-label="Absolute 64 console">
+        <header class="deck-header"><span>ABSOLUTE SYSTEMS <i>/</i> MODEL A64</span><span id="lamp"><i></i> POWER</span></header>
+        <div class="deck-body">
+          <section class="television" aria-label="Native video output">
+            <div class="bezel">
+              <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome display"></canvas>
+            </div>
+            <div class="video-strip"><span>8 × 8 MONO</span><button id="video-mode" aria-pressed="false" type="button">VIEW RAW RAM</button></div>
+            <div id="readout">NO CARTRIDGE</div>
+          </section>
+          <aside class="hardware">
+            <div class="device-controls">
+              <button type="button" id="power" aria-pressed="true">POWER</button>
+              <button type="button" id="pause" aria-pressed="false">PAUSE</button>
+              <button type="button" id="step">STEP</button>
+            </div>
+            <dl class="specs">
+              <div><dt>CPU</dt><dd>64-bit</dd></div>
+              <div><dt>RAM</dt><dd>8 bytes</dd></div>
+              <div><dt>VRAM</dt><dd>Same 8 bytes</dd></div>
+              <div><dt>Save memory</dt><dd>Same 8 bytes</dd></div>
+            </dl>
+            <div class="grille" aria-hidden="true"></div>
+          </aside>
+        </div>
+      </section>
+      <aside class="rack" aria-label="Cartridge library">
+        <div class="rack-title"><h2>Cartridges</h2><button type="button" id="eject" disabled>EJECT</button></div>
+        <div id="slots"></div>
+        <section class="manual">
+          <p id="instructions">Select a cartridge to play. With the slot empty, the screen displays the register directly.</p>
+          <div class="controller" aria-label="Game controls">
+            <div class="dpad">
+              <button type="button" data-input="up" aria-label="Player 1 Up">↑</button>
+              <button type="button" data-input="left" aria-label="Player 1 Left">←</button>
+              <button type="button" data-input="down" aria-label="Player 1 Down">↓</button>
+              <button type="button" data-input="right" aria-label="Player 1 Right">→</button>
+            </div>
+            <button type="button" data-input="a" aria-label="A, action">A</button>
+            <div class="player-two" id="player-two" hidden>
+              <span>P2</span>
+              <button type="button" data-input="p2Up" aria-label="Player 2 Up">↑</button>
+              <button type="button" data-input="p2Down" aria-label="Player 2 Down">↓</button>
+            </div>
+          </div>
+          <p class="keys"><kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> D-PAD <span></span> <kbd>Z</kbd> A <span></span> <kbd>ESC</kbd> PAUSE</p>
+        </section>
+      </aside>
+    </div>
+    <section class="monitor" aria-labelledby="memory-heading">
+      <header class="memory-heading">
+        <div><h2 id="memory-heading">Entire system memory</h2><p>Memory utilization: 100%. Remaining capacity: 0 bytes.</p></div>
+        <output id="word" aria-label="Register in hexadecimal">0x0000000000000000</output>
+      </header>
+      <div class="memory-body">
+        <div id="bits" aria-label="Writable register, bit 0 at top left"></div>
+        <div class="memory-content">
+          <div class="memory-actions">
+            <button type="button" id="invert">Invert memory</button>
+            <button type="button" id="factory-reset">Factory reset</button>
+            <button type="button" id="restart" disabled>Restart cartridge</button>
+          </div>
+          <p id="layout">Bit 0 at top left · bit 63 at bottom right</p>
+          <p id="allocation">The empty slot displays each bit as one pixel.</p>
+        </div>
+      </div>
+    </section>
+    <div id="announcement" role="status" class="visually-hidden"></div>
+  </main>
+</body>
+</html>
