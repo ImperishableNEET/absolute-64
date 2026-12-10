@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e1d5">
   <title>Absolute 64</title>
-  <link rel="stylesheet" href="style.css?v=alternate-modes">
+  <link rel="stylesheet" href="style.css?v=cabinet-badge">
   <script src="machine.js?v=side-switches" defer></script>
-  <script src="cartridges.js?v=alternate-modes" defer></script>
+  <script src="cartridges.js?v=four-key-pad" defer></script>
   <script src="speaker.js" defer></script>
-  <script src="console.js?v=alternate-modes" defer></script>
+  <script src="console.js?v=four-key-pad" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -29,7 +29,8 @@
             <div id="led-grid" aria-hidden="true"></div>
           </div>
           <div class="controller control-deck" role="group" aria-label="Cabinet controls">
-            <div class="dpad">
+            <div class="dpad" role="group" aria-label="Four independent direction keys">
+              <span class="dpad-center" aria-hidden="true"></span>
               <button type="button" data-input="up" aria-label="Up"><span aria-hidden="true">↑</span></button>
               <button type="button" data-input="left" aria-label="Left"><span aria-hidden="true">←</span></button>
               <button type="button" data-input="down" aria-label="Down"><span aria-hidden="true">↓</span></button>
@@ -37,6 +38,7 @@
             </div>
             <button type="button" data-input="a" aria-label="Action" aria-keyshortcuts="Z Space"></button>
           </div>
+          <span class="cabinet-badge" aria-hidden="true">Absolute 64</span>
         </div>
       </div>
       <div class="console-panel">

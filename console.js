@@ -166,6 +166,7 @@
     rom = cartridge;
     if (rom) {
       speaker.unlock();
+      if (rom.resetModeOnInsert) alternate = false;
       machine.boot(rom);
       if (alternate && rom.mode) machine.clock(rom, modeInput(), INPUT.mode);
     }

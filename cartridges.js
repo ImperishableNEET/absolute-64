@@ -255,6 +255,7 @@
     boot: breakoutBoot[0],
     layout: breakoutRAM,
     modeLabels: Object.freeze(["Fixed wall", "Shifting wall"]),
+    resetModeOnInsert: true,
     manual: "Use ← / → to move the paddle. Press Z to launch. Clear all 12 bricks in three lives.",
     alternateManual: "Use ← / → and press Z to launch. Each paddle return shifts the top row right and the bottom row left. Bricks wrap at either end.",
     mode(word) { return breakoutRAM.unpack(word).shifting; },
