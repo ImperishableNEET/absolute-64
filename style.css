@@ -678,13 +678,23 @@ kbd { border: 1px solid var(--line); padding: 0 3px; color: var(--ink); font-siz
   border:0;
   padding:0;
   background:#f1e9d1;
-  width:min(36%,240px);
+  width:min(26%,225px);
+  min-width:0;
   transform:translate(var(--drag-x,0px),var(--drag-y,0px)) rotate(var(--angle));
   box-shadow:2px 4px 12px #3e302b55,0 1px 2px #3e302b69;
   cursor:grab;
   touch-action:none;
 }
-.print-piece.print-magazine {--angle:7deg;width:min(48%,350px);margin-top:28px}
+.print-piece.print-glossy {--angle:3deg;width:min(28%,250px);margin-top:-16px;background:#091945}
+.print-piece.print-magazine {--angle:7deg;width:min(38%,310px);margin-top:28px}
+.print-glossy::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(122deg,transparent 10%,#e4efff30 38%,transparent 63%);
+  box-shadow:inset 0 0 0 1px #cddaff78;
+}
 .print-piece.held {cursor:grabbing;z-index:2}
 .print-piece.in-reader {visibility:hidden}
 .print-piece img,.print-page img {display:block;width:100%;height:auto;user-select:none}
