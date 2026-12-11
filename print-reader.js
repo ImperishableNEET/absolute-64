@@ -17,7 +17,7 @@
     image.width = source.width;
     image.height = source.height;
     image.alt = piece.getAttribute("aria-label").replace(/^Open the /, "");
-    const stock = piece.classList.contains("print-catalog") ? "print-catalog" : "print-counter";
+    const stock = piece.classList.contains("print-catalog") ? "print-catalog" : "print-magazine";
     page.className = "print-page " + stock;
     page.style.setProperty("--print-ratio", source.width / source.height);
     reader.showModal();
