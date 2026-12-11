@@ -62,3 +62,13 @@ The frontend is **skeuomorphic and diegetic**. You operate the simulated hardwar
 The browser handles the physical simulation, including light spilling onto the bezel, dusty cartridge contacts, [mechanical sounds](assets/foley/SOURCES.md) and folded paper manuals. It remembers the installed cartridge and switch positions across reloads. Reloading boots a fresh game. The memory monitor, single-step control and display tuning sit outside the simulated console.
 
 Run the test suite with `node --test test.js`.
+
+## Design influences
+
+The starting point was the **1990s console wars**. What if a toy company took “64-bit” as a specification for the entire machine? The magazine ads borrow the sales pitch of Sega’s Blast Processing and Atari’s “Do the Math.” The claim behind **Octabyte Surge Processing** is quite literal. One transfer moves all of RAM.
+
+- **Coleco’s [1982 Pac-Man tabletop](https://adamarchive.org/archive/Media/Coleco%20-%20Company%20Reports/Coleco%20Industries%2C%20Inc.%201982%20Annual%20Report.pdf#page=21)** gave the cabinet its scale. It should look like a miniature arcade machine a kid could pick up and pass across the kitchen table.
+- **Tiger Electronics** inspired the ambition of the packaging and the ingenuity required to convey an entire sport with a handful of lights and a buzzer.
+- **The Angry Video Game Nerd** helped shape the hardware annoyances. The cartridge labels are perfectly legible during play. Put the cartridges in a row on a shelf and you can read exactly one.
+- **Ashens’ Pop Station reviews** informed the gap between the glossy advertising and the folded instruction sheet. The people who wrote “Think fast, Hotshot” have apparently never met the people who wrote “It is unnecessary to blow by mouth.”
+- **Tim and Eric’s Cinco products** inspired the two-player interface. Both players need the D-pad. There’s only one. The manual calmly explains how to transfer possession of the machine while the ball is in flight.
