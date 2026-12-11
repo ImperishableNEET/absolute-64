@@ -2,9 +2,9 @@
 
 ## See every bit.
 
-Jaguar moves 64 bits in a single word. Absolute 64 moves its entire memory in a single word.
+Jaguar moves a 64-bit word at a time. We move our entire memory at a time.
 
-Nintendo 64 leaves millions of bits offscreen. We put every bit where you can see it.
+Nintendo put 64 on the box. We put all 64 on the screen. Count ’em.
 
 **ABSOLUTE 64**
 
