@@ -85,7 +85,9 @@
   // score gets eight ticks, the player cue gets seven, then the court waits.
   const RALLY_READY = 8;
   const RALLY_COURT = 15;
-  const readyHeader = drawDigit("322", 2, 0, 0) | drawDigit("656", 3, 2, 0) | drawDigit("522", 3, 5, 0);
+  // The middle lies between columns 3 and 4. Give either receiver four steps.
+  const serveX = rightward => rightward ? 3 : 4;
+  const readyHeader = drawDigit("322", 2, 0, 0) | drawDigit("157", 3, 2, 0) | drawDigit("522", 3, 5, 0);
   function rallyCue(rightward) {
     const left = rightward ? 1 : 0;
     return readyHeader | drawDigit("7574", 3, left, 4) |
@@ -93,7 +95,7 @@
   }
   const tennisBoot = Object.freeze([0, 1].map(rally => pongRAM.pack({
     jingle: rally ? RALLY_READY : 0,
-    x: 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1, rally
+    x: rally ? serveX(true) : 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1, rally
   })));
   const pong = Object.freeze({
     id: "pong",
@@ -175,7 +177,7 @@
             s.phase = s.leftScore === 15 ? 2 : s.rightScore === 15 ? 3 : 1;
             if (s.phase >= 2) s.jingle = 1;
           }
-          s.x = s.rightward ? 3 : 4;
+          s.x = serveX(s.rightward);
           s.y = 3;
           s.downward = (s.leftScore + s.rightScore) & 1;
         }

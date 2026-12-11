@@ -93,6 +93,7 @@ test("Rally shows the score, then the receiving player, then waits for a serve",
     const miss = pong.layout.pack({ initialized: 1, rally: 1, rightward, leftScore: 3,
       x: rightward ? 6 : 1, y: 5, downward: 1, divider: 2 });
     let word = pong.next(miss, 0, 0);
+    assert.equal(pong.layout.unpack(word).x, rightward ? 3 : 4);
     const score = pong.video(word);
     for (let tick = 0; tick < 8; tick++) {
       assert.equal(pong.video(word), score);
@@ -125,7 +126,9 @@ test("Rally hands the D-pad to the receiver immediately after a return", () => {
   assert.ok(hardware.video(pong) & pixel(0, 1));
   hardware.clock(pong, INPUT.down);
   hardware.clock(pong, INPUT.a, INPUT.a);
-  for (let i = 0; i < 6; i++) hardware.clock(pong);
+  for (let i = 0; i < 7; i++) hardware.clock(pong);
+  assert.match(pong.readout(hardware.word), /RALLY 0  ·  RIGHT PADDLE/);
+  hardware.clock(pong);
   assert.match(pong.readout(hardware.word), /RALLY 1  ·  LEFT PADDLE/);
   hardware.clock(pong, INPUT.down);
   assert.ok(hardware.video(pong) & pixel(0, 3));
