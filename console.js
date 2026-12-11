@@ -190,7 +190,7 @@
       "At 1 the snake travels with greatest haste. At 5 it waits five clock beats for each movement. Ordinary speed is obtained at 3."
     ],
     "block-drop": [
-      "Send the falling article to LEFT or RIGHT. UP turns it round. DOWN hastens the descent. Press the round key for immediate settlement. A row having no vacancy is taken away.",
+      "Send the falling article to LEFT or RIGHT. UP turns it round. DOWN hastens the descent. Press the round key for immediate settlement. A row having no vacancy is taken away. At upper right the next article is shown, turned sideways if necessary.",
       "1. STANDARD — Seven articles of four squares each are supplied. Speed increases every five rows. 2. MINI — Small articles are supplied including one single square for the filling of inconvenient places.",
       "1 gives the quickest starting speed. 5 allows the longest consideration. In MINI the selected speed continues even when many rows have been disposed of."
     ],

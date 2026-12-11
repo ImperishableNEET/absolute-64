@@ -16,7 +16,7 @@ The emulator defaults to red lamps, matching the fictional hardware. The hue sli
 | --- | --- |
 | Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU, 2 Player or Rally. |
 | Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. In **Wraparound**, crossing an edge brings the snake out on the opposite side. |
-| Block Drop | Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z or Space to drop. Stack the seven tetrominoes and clear complete rows in a five-column well. Gravity speeds up as you clear rows. **Mini** restores the original smaller pieces and steady gravity. |
+| Block Drop | Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z or Space to drop. Stack the seven tetrominoes and clear complete rows in the five leftmost columns. The sixth column stays dark. The last two preview the next piece, rotated if needed to fit. The preview reads the generator without spending another bit. Gravity speeds up as you clear rows. **Mini** restores the original smaller pieces and steady gravity. |
 | Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks with one to five lives. Mode 1 is **Fixed Wall**. In **Shifting Wall**, each paddle return slides the top brick row right and the bottom row left, wrapping at the ends. |
 | Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. In **Sparks**, exactly two live neighbors light up a dark cell, and all currently lit cells go dark. |
 

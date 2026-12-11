@@ -346,7 +346,7 @@ test("Block Drop rotates, stays inside the well, and boots Mini with a domino", 
   hardware.boot(blockDrop);
   hardware.clock(blockDrop, INPUT.left, INPUT.up);
   assert.equal(layout.unpack(hardware.word).rotation, 1);
-  assert.ok(hardware.video(blockDrop) & pixel(1, 3), "the vertical I is four cells tall");
+  assert.ok(hardware.video(blockDrop) & pixel(0, 3), "the vertical I is four cells tall");
   hardware.clock(blockDrop, INPUT.left);
   assert.equal(layout.unpack(hardware.word).x, 0);
   assert.equal(layout.unpack(hardware.word).y, 0);
@@ -355,8 +355,8 @@ test("Block Drop rotates, stays inside the well, and boots Mini with a domino", 
   assert.equal(layout.unpack(hardware.word).y, 1);
   hardware.clock(blockDrop, INPUT.mode, INPUT.mode);
   assert.match(blockDrop.readout(hardware.word), /NEXT CORNER/);
-  assert.ok(hardware.video(blockDrop) & pixel(3, 0));
-  assert.equal(hardware.video(blockDrop) & pixel(4, 0), 0n);
+  assert.ok(hardware.video(blockDrop) & pixel(2, 0));
+  assert.equal(hardware.video(blockDrop) & pixel(3, 0), 0n);
   hardware.clock(blockDrop, INPUT.mode);
   hardware.clock(blockDrop, INPUT.mode);
   assert.equal(layout.unpack(hardware.word).y, 0);
@@ -409,20 +409,42 @@ test("Block Drop detects a blocked spawn and restarts in the selected mode", () 
 
 test("Block Drop generates all seven four-cell shapes from a single seven-bit sequence", () => {
   const { layout } = blockDrop;
-  const corners = pixel(0, 0) | pixel(6, 0) | pixel(0, 7) | pixel(6, 7);
+  const well = 0x1f1f1f1f1f1f1f1fn;
   const states = new Set();
   const shapes = new Set();
   let { sequence } = layout.unpack(blockDrop.boot);
   while (!states.has(sequence)) {
     states.add(sequence);
     const word = layout.pack({ sequence, x: 1, initialized: 1 });
-    const shape = blockDrop.video(word) & ~corners;
+    const shape = blockDrop.video(word) & well;
     assert.equal(population(shape), 4);
     shapes.add(shape);
     sequence = layout.unpack(blockDrop.next(word, 0, INPUT.a)).sequence;
   }
   assert.equal(states.size, 127);
   assert.equal(shapes.size, 7);
+});
+
+test("Block Drop previews the actual next piece across both sequences with a dark gutter", () => {
+  const { pack, unpack } = blockDrop.layout;
+  for (const mini of [0, 1]) {
+    for (let sequence = 0; sequence < (mini ? 32 : 128); sequence++) {
+      const word = pack({ sequence, mini, x: 1, initialized: 1, board: 17n << 35n });
+      const image = blockDrop.video(word);
+      assert.equal(image & 0x2020202020202020n, 0n);
+      assert.equal(image >> 56n, 17n);
+      const spawned = unpack(blockDrop.next(word, 0, INPUT.a));
+      assert.equal(spawned.gameOver, 0);
+      // Render just the newly spawned piece against an empty left wall.
+      const empty = pack({ ...spawned, board: 0, x: 0 });
+      const well = 0x1f1f1f1f1f1f1f1fn;
+      let expected = blockDrop.video(empty) & well;
+      if (expected & 0x1c1c1c1cn) {
+        expected = blockDrop.video(blockDrop.next(empty, 0, INPUT.up, false)) & well;
+      }
+      assert.equal(image & 0xc0c0c0c0c0c0c0c0n, expected << 6n);
+    }
+  }
 });
 
 test("Block Drop clears four rows when an I piece fills the remaining column", () => {

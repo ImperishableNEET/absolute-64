@@ -608,6 +608,19 @@
     return footprint;
   }
 
+  // Read the next ROM shape without advancing the generator. Only turn
+  // pieces wider than two lamps, keeping the preview flush with the top.
+  function nextPiecePreview(s) {
+    const next = { sequence: nextDropSequence(s.sequence, s.mini), mini: s.mini };
+    let shape = dropShape(next, 0);
+    if (shape & 0xcccc) shape = dropShape(next, 1);
+    let image = 0n;
+    for (let y = 0; shape; y++, shape >>>= 4) {
+      image |= BigInt(shape & 3) << BigInt(8 * y + 6);
+    }
+    return image;
+  }
+
   function lockDropPiece(s, board, footprint) {
     let compacted = 0n;
     let destination = WELL_HEIGHT - 1;
@@ -638,8 +651,8 @@
       line(1, 6, 3, false) | line(5, 6, 2, false) | line(1, 7, 6, false),
     layout: dropRAM,
     modeLabels: Object.freeze(["Standard", "Mini"]),
-    manual: "Fit seven kinds of tetromino into the well. Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z to drop.",
-    alternateManual: "Stack dominoes, straight and bent triples, and single-square plugs. The controls are the same and gravity stays steady.",
+    manual: "Stack pieces on the left. The next piece appears at top right. Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z to drop.",
+    alternateManual: "Stack dominoes, straight and bent triples, and single-square plugs. Watch the top right for the next piece. Gravity stays steady.",
     mode(word) { return dropRAM.unpack(word).mini; },
     restart(word) { return dropBoot[this.mode(word)]; },
     next(word, held, pressed, tick = true) {
@@ -696,10 +709,10 @@
       if (!s.initialized) return 0n;
       if (s.gameOver) return centeredScore(s.cleared);
       const board = BigInt(s.board) | dropFootprint(s);
-      let image = pixel(0, 0) | pixel(6, 0) | pixel(0, 7) | pixel(6, 7);
+      let image = nextPiecePreview(s);
       for (let y = 0; y < WELL_HEIGHT; y++) {
         const row = (board >> BigInt(y * WELL_WIDTH)) & FULL_ROW;
-        image |= row << BigInt(y * 8 + 1);
+        image |= row << BigInt(y * 8);
       }
       return image;
     },
