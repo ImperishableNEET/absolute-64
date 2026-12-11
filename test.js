@@ -142,6 +142,24 @@ test("Rally distinguishes every count, widens looped digits and lights the middl
     assert.equal((display(n) >> 24n) & 255n, 0b11101011n);
   }
   assert.ok(display(188) & pixel(7, 7));
+  for (const n of [166, 206, 226]) {
+    const top = n === 206 ? 0 : 3;
+    const six = [7n, 1n, 7n, 5n, 7n];
+    six.forEach((row, i) => {
+      const bits = (display(n) >> BigInt((top + i) * 8 + 5)) & 7n;
+      assert.equal(bits, row);
+    });
+  }
+  for (const x of [2, 5]) {
+    const top = x === 2 ? 3 : 0;
+    const four = [5n, 5n, 7n, 4n, 4n];
+    four.forEach((row, i) => assert.equal((display(244) >> BigInt((top + i) * 8 + x)) & 7n, row));
+  }
+  for (const [count, x, y] of [[100, 2, 0], [100, 5, 3], [200, 2, 3], [200, 5, 0],
+    [208, 2, 3], [209, 2, 3], [250, 5, 3]]) {
+    const rows = [7n, 5n, 5n, 5n, 7n];
+    rows.forEach((row, i) => assert.equal((display(count) >> BigInt((y + i) * 8 + x)) & 7n, row));
+  }
 });
 
 test("Snake, Block Drop and Brick Breaker score from the existing register", () => {

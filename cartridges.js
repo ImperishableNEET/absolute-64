@@ -42,27 +42,24 @@
     }
 
     const digits = String(value).split("");
-    const widths = digits.map(digit => digit === "1" ? 1 : 2);
-    // Reserve two gaps. Spend spare columns on closed loops first.
+    // Keep loops open and leave a gap between the two uprights of a 4.
+    const widths = digits.map(digit => "04689".includes(digit) ? 3 : digit === "1" ? 1 : 2);
     let spare = 6 - widths[0] - widths[1] - widths[2];
-    for (const priority of ["89", "06", "23457"]) {
-      for (let i = 1; i <= 2; i++) {
-        if (!priority.includes(digits[i])) continue;
-        if (spare > 0 || priority === "89") {
-          widths[i] = 3;
-          spare--;
-        }
+    for (let i = 1; i <= 2 && spare > 0; i++) {
+      if (widths[i] === 2) {
+        widths[i] = 3;
+        spare--;
       }
     }
-    // When the final 8 or 9 needs the last gap, drop it three rows.
-    const stagger = spare < 0;
+    // Drop the last digit when one gap is needed. When all eight columns
+    // carry ink, offset the middle digit instead.
+    const tops = spare === -2 ? [0, 3, 0] : spare === -1 ? [0, 0, 3] : [1, 1, 1];
     let left = Math.max(0, Math.floor(spare / 2));
     let pattern = 0n;
     for (let i = 0; i < digits.length; i++) {
       const rows = widths[i] === 3 ? scoreDigits : narrowDigits;
-      const top = stagger ? (i === 2 ? 3 : 0) : 1;
-      pattern |= drawDigit(rows[digits[i]], widths[i], left, top);
-      left += widths[i] + (stagger && i === 1 ? 0 : 1);
+      pattern |= drawDigit(rows[digits[i]], widths[i], left, tops[i]);
+      left += widths[i] + Number(tops[i] === tops[i + 1]);
     }
     return pattern;
   }
