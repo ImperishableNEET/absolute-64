@@ -2,7 +2,7 @@
 
 ## See every bit.
 
-Jaguar moves a 64-bit word at a time. We move our entire memory at a time.
+Atari put 64 bits on a bus. We put 64 bits in the CPU.
 
 Nintendo put 64 on the box. We put all 64 on the screen. Count ’em.
 
