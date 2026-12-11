@@ -38,7 +38,9 @@ test("there is one writable 64-bit word for CPU, video, and manual edits", () =>
 test("Tennis can be won against the CPU and its victory tune lives in the register", () => {
   const hardware = createMachine();
   hardware.boot(pong);
-  assert.equal(hardware.video(pong), pixel(0, 1) | pixel(0, 2) | pixel(4, 4) | pixel(7, 6) | pixel(7, 7));
+  assert.equal(hardware.video(pong), pixel(0, 1) | pixel(0, 2) | pixel(0, 3) | pixel(4, 4) | pixel(7, 6) | pixel(7, 7));
+  hardware.clock(pong, 2 * INPUT.level, INPUT.mode);
+  const start = hardware.word;
   let previous;
   for (let tick = 0; tick < 600; tick++) {
     previous = hardware.word;
@@ -60,7 +62,7 @@ test("Tennis can be won against the CPU and its victory tune lives in the regist
   }
   assert.deepEqual(melody, [76, 75, 76, 75, 76, 71, 74, 72, 69, undefined]);
   hardware.clock(pong, INPUT.a, INPUT.a);
-  assert.equal(hardware.word, pong.boot);
+  assert.equal(hardware.word, start);
 });
 
 test("the Tennis CPU moves by itself and returns balls for points", () => {
@@ -70,7 +72,7 @@ test("the Tennis CPU moves by itself and returns balls for points", () => {
   hardware.clock(pong, INPUT.a, INPUT.a);
   for (let i = 0; i < 4; i++) hardware.clock(pong);
   assert.ok(hardware.video(pong) & pixel(7, 5), "CPU moves without a second controller");
-  for (let i = 0; i < 200; i++) hardware.clock(pong, INPUT.a, INPUT.a);
+  for (let i = 0; i < 200; i++) hardware.clock(pong, INPUT.down | INPUT.a, INPUT.a);
   assert.match(pong.readout(hardware.word), /CPU [1-9]/);
 });
 
@@ -91,7 +93,7 @@ test("CPU Tennis gains one step per 32 ticks for every player point", () => {
 test("Rally shows the score, then the receiving player, then waits for a serve", () => {
   for (const rightward of [0, 1]) {
     const miss = pong.layout.pack({ initialized: 1, rally: 1, rightward, leftScore: 3,
-      x: rightward ? 6 : 1, y: 5, downward: 1, divider: 2 });
+      x: rightward ? 6 : 1, y: 5, downward: 1, divider: 3 });
     let word = pong.next(miss, 0, 0);
     assert.equal(pong.layout.unpack(word).x, rightward ? 3 : 4);
     const score = pong.video(word);
@@ -100,6 +102,7 @@ test("Rally shows the score, then the receiving player, then waits for a serve",
       word = pong.next(word, 0, 0);
     }
     assert.ok(pong.readout(word).startsWith(rightward ? "RDY P2" : "RDY P1"));
+    assert.equal(pong.video(word), rightward ? 0xe26e8a6e004d55aen : 0x11171517004d55aen);
     const cue = pong.video(word);
     assert.equal(cue & 0xff000000n, 0n);
     const blankEdge = rightward ? 0x0101010100000000n : 0x8080808000000000n;
@@ -108,7 +111,7 @@ test("Rally shows the score, then the receiving player, then waits for a serve",
       assert.equal(pong.video(word), cue);
       word = pong.next(word, 0, 0);
     }
-    assert.equal(population(pong.video(word)), 5);
+    assert.equal(population(pong.video(word)), 7);
     assert.equal(pong.next(word, 0, 0), word);
     assert.equal(pong.layout.unpack(pong.next(word, INPUT.a, INPUT.a)).phase, 0);
   }
@@ -117,26 +120,82 @@ test("Rally shows the score, then the receiving player, then waits for a serve",
 test("Rally hands the D-pad to the receiver immediately after a return", () => {
   const hardware = createMachine();
   hardware.boot(pong);
-  hardware.clock(pong, INPUT.mode, INPUT.mode);
-  assert.equal(pong.mode(hardware.word), 1);
+  hardware.clock(pong, INPUT.mode3, INPUT.mode);
+  assert.equal(pong.mode(hardware.word), 2);
   assert.match(pong.readout(hardware.word), /RDY P2/);
   for (let i = 0; i < 7; i++) hardware.clock(pong);
-  hardware.clock(pong, INPUT.up);
+  for (let i = 0; i < 2; i++) hardware.clock(pong, INPUT.down);
   assert.ok(hardware.video(pong) & pixel(7, 5));
-  assert.ok(hardware.video(pong) & pixel(0, 1));
+  assert.ok(hardware.video(pong) & pixel(0, 3));
   hardware.clock(pong, INPUT.down);
   hardware.clock(pong, INPUT.a, INPUT.a);
-  for (let i = 0; i < 7; i++) hardware.clock(pong);
+  for (let i = 0; i < 12; i++) hardware.clock(pong);
   assert.match(pong.readout(hardware.word), /RALLY 0  ·  RIGHT PADDLE/);
   hardware.clock(pong);
   assert.match(pong.readout(hardware.word), /RALLY 1  ·  LEFT PADDLE/);
   hardware.clock(pong, INPUT.down);
-  assert.ok(hardware.video(pong) & pixel(0, 3));
+  assert.ok(hardware.video(pong) & pixel(0, 4));
   assert.ok(hardware.video(pong) & pixel(7, 7));
   hardware.restart(pong);
   assert.match(pong.readout(hardware.word), /RDY P2  ·  RIGHT PADDLE  ·  Z TO SERVE/);
   hardware.clock(pong, 0, INPUT.mode);
   assert.equal(hardware.word, pong.boot);
+});
+
+test("2 Player awards points, hands off, and ends at 15 without resetting the score on serve", () => {
+  const { pack, unpack } = pong.layout;
+  const start = pong.next(pong.boot, INPUT.mode, INPUT.mode);
+  assert.equal(pong.mode(start), 1);
+  for (const rightward of [0, 1]) {
+    const miss = pack({ ...unpack(start), rightward, phase: 0, divider: 3, jingle: 0,
+      x: rightward ? 6 : 1, y: 5, downward: 1, streak: 10 });
+    let word = pong.next(miss, 0, 0);
+    for (let i = 0; i < 8; i++) word = pong.next(word, 0, 0);
+    assert.ok(pong.readout(word).startsWith(rightward ? "RDY P2" : "RDY P1"));
+    assert.equal(pong.video(word), rightward ? 0xe26e8a6e004d55aen : 0x11171517004d55aen);
+    const served = unpack(pong.next(word, INPUT.a, INPUT.a));
+    assert.deepEqual([served.leftScore, served.rightScore, served.streak], [rightward, 1 - rightward, 0]);
+    const final = pong.next(pack({ ...unpack(miss), leftScore: 14, rightScore: 14 }), 0, 0);
+    assert.ok(pong.readout(final).includes(rightward ? "P1 WINS" : "P2 WINS"));
+    assert.equal(pong.next(final, INPUT.a, INPUT.a), start);
+  }
+});
+
+test("both shared modes gain a quarter step every two hits up to five steps per second", () => {
+  for (const rally of [0, 1]) {
+    for (const count of [0, 1, 2, 12, 19, 20, 25]) {
+      let s = { initialized: 1, rally, competitive: 1 - rally, rightward: 1,
+        streak: rally ? 0 : count, leftScore: count & 15, rightScore: count >> 4 };
+      let steps = 0;
+      for (let tick = 0; tick < 32; tick++) {
+        s = pong.layout.unpack(pong.next(pong.layout.pack({ ...s, x: 3 }), 0, 0));
+        if (s.x === 4) steps++;
+      }
+      assert.equal(steps, 10 + Math.min(10, count >> 1));
+    }
+  }
+});
+
+test("the five switch positions set reach, lives, snake speed and gravity", () => {
+  for (let level = 1; level <= 5; level++) {
+    const input = level * INPUT.level;
+    const boot = rom => rom.next(rom.boot, input, INPUT.mode);
+    assert.equal(population(pong.video(boot(pong))), level + 3);
+    assert.equal(breakout.layout.unpack(breakout.restart(boot(breakout))).lives, level);
+    const score = breakout.layout.pack({ initialized: 1, phase: 1, divider: 1, lives: level });
+    assert.equal(population(breakout.video(score) & 255n), level);
+    for (const [rom, ticks, key] of [[snake, level, "head"], [blockDrop, level + 1, "y"]]) {
+      let word = boot(rom);
+      const initial = rom.layout.unpack(word)[key];
+      for (let i = 0; i < ticks; i++) {
+        assert.equal(rom.layout.unpack(word)[key], initial);
+        word = rom.next(word, input, 0);
+      }
+      assert.notEqual(rom.layout.unpack(word)[key], initial);
+    }
+  }
+  assert.equal(life.seed(3), life.boot);
+  assert.equal(new Set([1, 2, 3, 4, 5].map(life.seed)).size, 5);
 });
 
 test("Tennis renders scores from the latch between serves and returns to the court on serve", () => {
@@ -171,7 +230,7 @@ test("Tennis renders scores from the latch between serves and returns to the cou
   ]);
   const served = pong.next(rallyScore, INPUT.a, INPUT.a);
   assert.match(pong.readout(served), /^RALLY 0/);
-  assert.equal(pong.video(served), pong.video(pong.boot));
+  assert.equal(population(pong.video(served)), 7);
 });
 
 test("Rally distinguishes every count, widens looped digits and lights the middle of 3", () => {
@@ -212,7 +271,7 @@ test("Snake, Block Drop and Brick Breaker score from the existing register", () 
     initialized: 1, rally: 1, phase: 1, leftScore: n & 15, rightScore: n >> 4
   }));
   for (const mode of [0, 1]) {
-    const win = snake.layout.pack({initialized: 1, wrap: mode, phase: 2, lengthMinusOne: 15});
+    const win = snake.layout.pack({initialized: 1, wrap: mode, phase: 1, lengthMinusOne: 15});
     assert.equal(snake.video(win), score(16));
     const jam = blockDrop.layout.pack({initialized: 1, mini: mode, gameOver: 1, cleared: 15});
     assert.equal(blockDrop.video(jam), score(15));
@@ -405,7 +464,7 @@ test("Shifting Wall rotates both rows on a paddle return and plays the paddle no
     lives: 3, divider: 1, initialized: 1, shifting: 1
   });
   const after = breakout.next(before, INPUT.mode, 0);
-  assert.equal(layout.bits, 34);
+  assert.equal(layout.bits, 38);
   assert.equal(layout.unpack(after).bricks, (0b100100 << 6) | 0b000101);
   assert.equal(breakout.note(before, after), 81);
 });

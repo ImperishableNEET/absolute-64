@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e1d5">
   <title>Absolute 64</title>
-  <link rel="stylesheet" href="style.css?v=numeral-note">
-  <script src="machine.js?v=side-switches" defer></script>
-  <script src="cartridges.js?v=balanced-serve" defer></script>
+  <link rel="stylesheet" href="style.css?v=detents8">
+  <link rel="stylesheet" href="cartridge-drag.css?v=4">
+  <script src="machine.js?v=detents8" defer></script>
+  <script src="cartridges.js?v=detents8" defer></script>
   <script src="speaker.js" defer></script>
-  <script src="console.js?v=tall-marquee" defer></script>
+  <script src="contacts.js?v=4" defer></script>
+  <script src="physical-sounds.js" defer></script>
+  <script src="console.js?v=detents8" defer></script>
+  <script src="switches.js" defer></script>
+  <script src="cartridge-drag.js?v=8" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -29,6 +34,7 @@
           <div class="bezel">
             <canvas id="screen" width="8" height="8" tabindex="-1" aria-label="Eight by eight monochrome LED display"></canvas>
             <div id="led-grid" aria-hidden="true"></div>
+            <canvas id="reflections" width="408" height="360" aria-hidden="true"></canvas>
           </div>
           <div class="controller control-deck" role="group" aria-label="Cabinet controls">
             <div class="dpad" role="group" aria-label="Four independent direction keys">
@@ -38,21 +44,19 @@
               <button type="button" data-input="down" aria-label="Down"><span aria-hidden="true">↓</span></button>
               <button type="button" data-input="right" aria-label="Right"><span aria-hidden="true">→</span></button>
             </div>
-            <button type="button" data-input="a" aria-label="Action" aria-keyshortcuts="Z Space"></button>
+            <button type="button" id="action-key" data-input="a" aria-label="Action" aria-keyshortcuts="Z Space"></button>
+          </div>
+          <div class="device-controls" role="group" aria-label="Front switches">
+            <label class="toggle"><span>Power</span><small>Off</small><input id="power" aria-label="Power" type="range" min="0" max="1" value="1"><small>On</small></label>
+            <label class="selector"><span>Mode</span><span class="rail"><input id="game-mode" aria-label="Game mode" type="range" min="0" max="2" value="0"><span class="scale" aria-hidden="true"><i>1</i><i>2</i><i>3</i></span></span></label>
+            <label class="toggle"><span>Sound</span><small>Off</small><input id="sound" aria-label="Sound" type="range" min="0" max="1" value="1"><small>On</small></label>
+            <label class="selector"><span>Difficulty</span><span class="rail"><input type="range" id="difficulty" aria-label="Difficulty" min="1" max="5" value="3"><span class="scale difficulty-scale" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i></span></span></label>
           </div>
         </div>
       </div>
       <div class="console-panel">
-        <header class="cabinet-header">
-          <span>Model A64 · 4 × AA</span>
-          <span id="lamp"><i></i> Power</span>
-        </header>
         <div id="readout">NO CARTRIDGE</div>
-        <div class="device-controls" role="group" aria-label="Side switches">
-          <button type="button" id="power" aria-pressed="true">Power</button>
-          <button type="button" id="sound" aria-pressed="true" aria-label="Sound">Sound on</button>
-          <button type="button" id="game-mode" aria-label="Game mode" aria-pressed="false" disabled><span>Mode</span><span id="mode-position">—</span></button>
-        </div>
+        <div class="setting-readout"><span id="mode-position">—</span><output id="difficulty-position" for="difficulty">—</output></div>
       </div>
     </section>
 
@@ -64,6 +68,7 @@
         </header>
         <div id="slots"></div>
         <div class="manual">
+          <p class="handling">Click a title or drag its icon into the slot. Pull the cartridge up to eject. Release to put it away, or slide it back in. Check the gold contacts if the picture looks odd.</p>
           <p id="instructions">Select a cartridge to start.</p>
           <p class="keys"><kbd>↑ ↓ ← →</kbd> Move <kbd>Z</kbd> Action <kbd>Esc</kbd> Pause</p>
           <details class="numeral-note">
@@ -96,7 +101,7 @@
             <p id="layout">Bit 0 at top left</p>
           </div>
         </div>
-        <p id="allocation">The empty slot displays each bit as one pixel.</p>
+        <details id="map"><summary id="allocation"></summary><dl id="fields"></dl></details>
       </section>
 
       <fieldset class="display-settings">
@@ -113,6 +118,32 @@
         </div>
       </fieldset>
     </aside>
+    <section class="operating-notes" aria-labelledby="manual-title">
+      <div class="leaf">
+        <div class="leaf-head"><b>ABSOLUTE 64</b><span>MODEL A64 &nbsp; / &nbsp; 4 × AA</span></div>
+        <h2 id="manual-title">Instructions for use</h2>
+        <p id="manual-play"></p>
+        <h3>Selection of play</h3>
+        <p id="manual-switches"></p>
+      </div>
+      <div class="leaf">
+        <h3>Adjustment of difficulty</h3>
+        <div class="manual-scale" aria-hidden="true">1 &nbsp; 2 &nbsp; <b>3</b> &nbsp; 4 &nbsp; 5</div>
+        <p id="manual-level"></p>
+        <p>For playing put POWER to ON. For playing without disturbing other persons put SOUND to OFF. The game proceeds as usual without the music.</p>
+        <h3>In case of bad indication</h3>
+        <svg class="contact-figure" viewBox="0 0 128 77" role="img" aria-label="Underside of cassette with contact teeth indicated">
+          <g stroke="currentColor" fill="none" stroke-width="1.4">
+            <path d="M4 5H81L85 9V49L81 53H4Z M4 10H79V53 M12 17H70V34H12Z M16 53V45H67V53"/>
+            <path stroke-width="3" stroke-dasharray="2 2" d="M18 49H66"/>
+            <path d="M48 56L60 65H124 M48 56L54 57 M48 56L51 62"/>
+          </g>
+          <text x="65" y="62" font-size="10" font-family="Arial" fill="currentColor">CONTACTS</text>
+        </svg>
+        <p>Withdraw the cassette and examine the gold teeth. Loose matter is sometimes found after transportation. It is unnecessary to blow by mouth.</p>
+        <small>PLEASE RETAIN THIS PAPER FOR FUTURE NECESSITY.</small>
+      </div>
+    </section>
     <div id="announcement" role="status" class="visually-hidden"></div>
   </main>
 </body>

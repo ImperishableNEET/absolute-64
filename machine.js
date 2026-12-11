@@ -4,7 +4,7 @@
   const WORD_BITS = 64;
   const CLOCK_HZ = 8;
   const WORD_MASK = (1n << 64n) - 1n;
-  const INPUT = Object.freeze({ up: 1, right: 2, down: 4, left: 8, a: 16, mode: 32 });
+  const INPUT = Object.freeze({ up: 1, right: 2, down: 4, left: 8, a: 16, mode: 32, mode3: 64, level: 128 });
 
   const u64 = value => BigInt.asUintN(WORD_BITS, value);
   const pixel = (x, y) => 1n << BigInt(y * 8 + x);
@@ -27,6 +27,7 @@
     });
     return Object.freeze({
       bits: offset,
+      fields: Object.freeze(slots.map(({ name, width }) => Object.freeze([name, width]))),
       description: slots.map(({ name, width }) => `${name} ${width}`).join(" · ") +
         (offset < WORD_BITS ? ` · unassigned ${WORD_BITS - offset}` : ""),
       pack(values) {
@@ -57,7 +58,7 @@
         register ^= 1n << BigInt(index);
       },
       clock(rom, held = 0, pressed = 0) {
-        if (rom) register = u64(rom.next(register, held & 63, pressed & 63));
+        if (rom) register = u64(rom.next(register, held & 1023, pressed & 63));
       },
       video(rom) { return rom ? u64(rom.video(register)) : register; }
     });

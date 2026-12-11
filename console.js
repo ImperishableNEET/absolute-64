@@ -7,6 +7,7 @@
   const screen = byId("screen");
   const context = screen.getContext("2d", { alpha: false });
   const ledGrid = byId("led-grid");
+  const reflections = byId("reflections").getContext("2d");
   const arcade = ledGrid.closest(".arcade");
   // Centers measured on the square photographic atlas. Rows 0–1 are the
   // unpowered lenses, and rows 2–3 are their powered counterparts.
@@ -50,7 +51,8 @@
   const machine = createMachine();
   let powered = true;
   // A physical switch position is an input pin, independent of the RAM latch.
-  let alternate = false;
+  let modePosition = 0;
+  const difficulty = byId("difficulty");
   let paused = false;
   let raw = false;
   let pressed = 0;
@@ -87,6 +89,36 @@
     ledGrid.style.setProperty("--led-glow", String(.78 * level));
     byId("led-hue-value").value = `${hue}°`;
     byId("led-brightness-value").value = `${brightness}%`;
+    drawReflections(lastImage ?? 0n);
+  }
+
+  // The inset screen occupies the middle two thirds of the optical overlay.
+  // Each lamp lights its neighbors and throws a softer reflection onto nearby trim.
+  function drawReflections(image) {
+    const ctx = reflections;
+    const hue = hueSlider.valueAsNumber;
+    const level = brightnessSlider.valueAsNumber / 100;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    if (!image) return;
+    function glow(x, y, radius, intensity) {
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, `hsla(${hue}, 100%, 53%, ${level * intensity})`);
+      gradient.addColorStop(.45, `hsla(${hue}, 100%, 45%, ${level * intensity * .35})`);
+      gradient.addColorStop(1, `hsla(${hue}, 100%, 38%, 0)`);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+    for (let i = 0; i < 64; i++) {
+      if (!(image & (1n << BigInt(i)))) continue;
+      const column = i & 7;
+      const row = i >> 3;
+      const x = 99 + column * 30;
+      const y = 88 + row * 26.25;
+      const output = Number(leds[i].style.getPropertyValue("--lamp-output"));
+      glow(x, y, 52, .16 * output);
+      if (column === 0 || column === 7) glow(column ? 339 : 69, y, 47, .17 * output);
+      if (row === 0 || row === 7) glow(x, row ? 299 : 61, 43, .17 * output);
+    }
   }
   function heldInput() {
     let held = 0;
@@ -97,13 +129,18 @@
     const held = heldInput();
     for (const button of controller) {
       button.classList.toggle("active", Boolean(held & INPUT[button.dataset.input]));
-      button.disabled = !rom || !powered || paused;
     }
   }
   function hold(device, mask) {
-    if (!powered || paused || !rom || heldByDevice.has(device)) return;
+    if (heldByDevice.has(device)) return;
     speaker.unlock();
-    pressed |= mask & ~heldInput();
+    if (mask === INPUT.a) {
+      const cap = byId("action-key");
+      cap.classList.remove("struck");
+      void cap.offsetWidth;
+      cap.classList.add("struck");
+    }
+    if (powered && rom && !paused) pressed |= mask & ~heldInput();
     heldByDevice.set(device, mask);
     refreshController();
   }
@@ -119,23 +156,80 @@
   function announce(value) {
     byId("announcement").textContent = value;
   }
+  // The shell remembers the hardware on the desk, never the register.
+  const storageKey = "absolute64.hardware.v1";
+  function saveHardware() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        power: powered, sound: speaker.enabled, mode: modePosition,
+        difficulty: difficulty.valueAsNumber, cartridge: rom?.id ?? null
+      }));
+    } catch { /* Storage may be disabled for local files. */ }
+  }
+  const selectedMode = () => Math.min(modePosition, (rom?.modeLabels.length ?? 3) - 1);
   function modeInput() {
-    return alternate ? INPUT.mode : 0;
+    const mode = [0, INPUT.mode, INPUT.mode3][selectedMode()];
+    return mode | (difficulty.valueAsNumber * INPUT.level);
+  }
+  const leaflets = {
+    pong: [
+      "For the ball coming to your side, operate UP or DOWN. Press the round key to deliver the ball. The person receiving the ball shall have possession of the whole machine.",
+      "1. CPU — Play with the apparatus. Each point obtained by you increases the speed. 2. TWO PERSONS — First obtaining 15 points wins. 3. RALLY — Count together the number of good returns. In 2 and 3, P2 begins at right. After striking, immediately transfer the apparatus to the other person.",
+      "The figure indicates the length of your bat in lamps. At 1 the bat is very short. At 5 it is very convenient. The computer bat is always of two lamps."
+    ],
+    snake: [
+      "Direct the head by the four direction keys. On eating the solitary light, one section of body is supplied. At the length of 16 the snake has eaten sufficiently.",
+      "1. WALLS — The head must not strike the boundary. 2. WRAPAROUND — On going out of one side, the head comes in again from the opposite side. In both cases do not eat your own person.",
+      "At 1 the snake travels with greatest haste. At 5 it waits five clock beats for each movement. Ordinary speed is obtained at 3."
+    ],
+    "block-drop": [
+      "Send the falling article to LEFT or RIGHT. UP turns it round. DOWN hastens the descent. Press the round key for immediate settlement. A row having no vacancy is taken away.",
+      "1. STANDARD — Seven articles of four squares each are supplied. Speed increases every five rows. 2. MINI — Small articles are supplied including one single square for the filling of inconvenient places.",
+      "1 gives the quickest starting speed. 5 allows the longest consideration. In MINI the selected speed continues even when many rows have been disposed of."
+    ],
+    breakout: [
+      "Move the bat by LEFT and RIGHT. Press the round key for dispatch of ball. Remove all twelve bricks. On losing the ball, the upper lights indicate the remaining lives and the figure below indicates bricks already removed.",
+      "1. FIXED WALL — The bricks keep their proper places. 2. SHIFTING WALL — Each time the bat returns the ball, the two floors move in contrary directions.",
+      "The selected number of lives is delivered at the beginning of play. A change of this switch commences a new game. Lives remaining in the former game cannot be carried over."
+    ],
+    life: [
+      "Press the round key once for one generation. Hold for continued generations. The right side adjoins the left side. The top adjoins the bottom. Individual lamps may be arranged in the memory panel.",
+      "1. LIFE — Three neighbours produce a new cell. Two or three maintain an existing cell. 2. SPARKS — Two neighbours light a vacant place. All formerly shining lamps go out.",
+      "In this cassette the difficulty switch has another employment. Select 1 Block, 2 Blinker, 3 Glider, 4 Beacon or 5 R-pentomino. Press Restart to supply the selected pattern. Moving the switch alone does not disturb the present generation."
+    ]
+  };
+  function showLeaflet(cartridge) {
+    const [play, modes, setting] = leaflets[cartridge.id];
+    byId("manual-title").textContent = cartridge.title;
+    byId("manual-play").textContent = play;
+    byId("manual-switches").textContent = cartridge?.modeLabels.length === 2 ?
+      modes.replace("2. ", "2–3. ") : modes;
+    byId("manual-level").textContent = setting;
   }
   function updateModePanel() {
-    const label = rom?.modeLabels?.[Number(alternate)];
-    const instructions = rom ? (alternate ? rom.alternateManual : rom.manual) : "Select a cartridge to start.";
-    byId("mode-position").textContent = label ?? "—";
-    byId("game-mode").setAttribute("aria-pressed", String(alternate));
+    const label = rom?.modeLabels?.[selectedMode()];
+    const manual = rom ? [rom.manual, rom.alternateManual, rom.thirdManual][selectedMode()] : "Select a cartridge to start.";
+    const instructions = rom?.seed ? manual + " Restart loads the selected pattern." : manual;
+    const level = difficulty.valueAsNumber;
+    const setting = rom?.setting(level) ?? "Difficulty " + level;
+    byId("difficulty-position").textContent = setting;
+    difficulty.setAttribute("aria-valuetext", level + " · " + setting);
+    const mode = byId("game-mode");
+
+    mode.value = modePosition;
+    mode.setAttribute("aria-valuetext", label ?? "Mode " + (modePosition + 1));
+    byId("mode-position").textContent = label ?? "Mode " + (modePosition + 1);
     byId("instructions").textContent = instructions;
+
     return { label, instructions };
   }
   function draw() {
     const word = machine.word;
-    const image = !powered ? 0n : (raw ? word : machine.video(rom));
+    const image = !powered ? 0n : raw ? word : A64Contacts.display(machine.video(rom));
     if (image !== lastImage) {
       lastImage = image;
       paint(context, image);
+      drawReflections(image);
       for (let i = 0; i < leds.length; i++) {
         leds[i].classList.toggle("is-lit", Boolean(image & (1n << BigInt(i))));
       }
@@ -148,7 +242,7 @@
       }
     }
     const gameStatus = rom ? rom.readout(word) : "NO CARTRIDGE";
-    const status = !powered ? "POWER OFF" : (paused ? "PAUSED  ·  " : "") + gameStatus;
+    const status = !powered ? "POWER OFF" : A64Contacts.fault && !raw ? "BAD CONTACT · CHECK CARTRIDGE" : (paused ? "PAUSED  ·  " : "") + gameStatus;
     if (byId("readout").textContent !== status) byId("readout").textContent = status;
   }
   function setPaused(value) {
@@ -164,38 +258,64 @@
   function setPower(value) {
     powered = value;
     if (!powered) speaker.stop();
-    byId("power").setAttribute("aria-pressed", String(powered));
-    byId("lamp").classList.toggle("off", !powered);
+    byId("power").value = Number(powered);
+    byId("power").setAttribute("aria-valuetext", powered ? "On" : "Off");
+
     for (const id of ["pause", "invert", "factory-reset"]) byId(id).disabled = !powered;
     byId("restart").disabled = !powered || !rom;
-    byId("game-mode").disabled = !powered || !rom?.modeLabels;
+
     for (const button of bitButtons) button.disabled = !powered;
     // The standby-backed register retains the exact same word with video off.
     setPaused(false);
   }
-  function insert(cartridge) {
+  function insert(cartridge, startup = false) {
+    if (!startup && rom) globalThis.A64Foley?.play("remove");
+    const paper = document.querySelector(".operating-notes");
+    if (cartridge) showLeaflet(cartridge);
+    paper.getAnimations().forEach(animation => animation.cancel());
+    paper.hidden = false;
+    if (!startup && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const motion = paper.animate([{ transform: "translateX(30px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 175, easing: "ease-out", direction: cartridge ? "normal" : "reverse" });
+      if (!cartridge) motion.onfinish = () => { if (!rom) paper.hidden = true; };
+    } else paper.hidden = !cartridge;
+    paper.inert = !cartridge;
     speaker.stop();
     rom = cartridge;
+    A64Contacts.connect(rom?.id, slots.get(rom)?.dataset.dragInsert === "true");
     if (rom) {
-      speaker.unlock();
-      if (rom.resetModeOnInsert) alternate = false;
-      machine.boot(rom);
-      if (alternate && rom.mode) machine.clock(rom, modeInput(), INPUT.mode);
+      if (!startup) speaker.unlock();
+      if (rom.seed) machine.boot({ boot: rom.seed(difficulty.valueAsNumber) });
+      else machine.boot(rom);
+      if (rom.mode) machine.clock(rom, modeInput(), INPUT.mode);
     }
     const { instructions } = updateModePanel();
     byId("allocation").textContent = rom ?
-      `${rom.layout.bits}/64 bits assigned by this cartridge · ${rom.layout.description}` :
-      "The empty slot displays each bit as one pixel.";
+      `Memory map · ${rom.layout.bits} of 64 bits assigned` : "Raw display · one bit per lamp";
+    const fields = byId("fields");
+    fields.replaceChildren();
+    for (const [key, width] of rom?.layout.fields ?? [["Display cells", 64]]) {
+      const row = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = key.replace(/([A-Z])/g, " $1").toLowerCase();
+      const count = document.createElement("dd");
+      count.textContent = width;
+      row.append(term, count);
+      fields.append(row);
+    }
     byId("cartridge-slot").hidden = !rom;
     cartridgeLabel.textContent = rom?.title ?? "";
     if (rom) paint(byId("cartridge-mark").getContext("2d"), cartridgePreview(rom));
     byId("eject").disabled = !rom;
     for (const [candidate, button] of slots) button.setAttribute("aria-pressed", String(candidate === cartridge));
-    setPower(cartridge ? true : powered);
+    setPower(powered);
+    if (startup) return;
+    saveHardware();
     if (rom) {
       focusScreen();
       announce(`${rom.title} inserted. ${instructions}`);
-      speaker.play(88);
+      globalThis.A64Foley?.play("seat");
+      if (powered) speaker.play(88);
     } else {
       announce("Cartridge ejected.");
     }
@@ -249,29 +369,39 @@
     if (speaker.enabled) speaker.play(rom.note(before, machine.word, input | edge));
   }
 
-  byId("power").addEventListener("click", () => {
-    setPower(!powered);
+  byId("power").addEventListener("input", event => {
+    setPower(Boolean(event.target.valueAsNumber));
     if (powered) {
       speaker.unlock();
       speaker.play(79);
     }
   });
-  byId("sound").addEventListener("click", event => {
-    speaker.setEnabled(!speaker.enabled);
-    const button = event.currentTarget;
-    button.setAttribute("aria-pressed", String(speaker.enabled));
-    button.textContent = speaker.enabled ? "Sound on" : "Sound off";
-    speaker.play(76);
+  byId("sound").setAttribute("aria-valuetext", "On");
+  byId("sound").addEventListener("input", event => {
+    speaker.setEnabled(Boolean(event.target.valueAsNumber));
+    event.target.setAttribute("aria-valuetext", speaker.enabled ? "On" : "Off");
+    if (powered) speaker.play(76);
   });
   byId("pause").addEventListener("click", () => setPaused(!paused));
-  byId("game-mode").addEventListener("click", () => {
-    if (!powered || !rom?.modeLabels) return;
+  difficulty.addEventListener("input", () => {
+    updateModePanel();
+  });
+  difficulty.addEventListener("change", () => {
+    if (!rom) return;
+    if (!rom.seed) {
+      speaker.stop();
+      machine.clock(rom, modeInput(), INPUT.mode);
+      setPaused(false);
+    }
+    announce(byId("difficulty-position").textContent);
+  });
+  byId("game-mode").addEventListener("change", event => {
+    modePosition = event.target.valueAsNumber;
+    if (!rom) return updateModePanel();
     speaker.stop();
-    alternate = !alternate;
     machine.clock(rom, modeInput(), INPUT.mode);
     if (rom.mode) setPaused(false);
     else draw();
-    focusScreen();
     const { label, instructions } = updateModePanel();
     announce(`${label} selected. ${instructions}`);
   });
@@ -284,6 +414,7 @@
   byId("restart").addEventListener("click", () => {
     speaker.stop();
     if (rom.mode) machine.clock(rom, modeInput(), INPUT.mode);
+    else if (rom.seed) machine.boot({ boot: rom.seed(difficulty.valueAsNumber) });
     else machine.restart(rom);
     setPaused(false);
   });
@@ -306,6 +437,7 @@
   hueSlider.addEventListener("input", tuneDisplay);
   brightnessSlider.addEventListener("input", tuneDisplay);
   tuneDisplay();
+  updateModePanel();
   for (const button of controller) {
     const mask = INPUT[button.dataset.input];
     button.addEventListener("pointerdown", event => {
@@ -330,7 +462,7 @@
       return;
     }
     const mask = logicalKeys.get(event.code);
-    if (!mask || !rom || !powered || paused || event.target.closest?.('input[type="range"]') ||
+    if (!mask || (event.code.startsWith("Arrow") && event.target.closest?.('input[type="range"]')) ||
         (event.code === "Space" && event.target.closest?.("button"))) return;
     event.preventDefault();
     if (!event.repeat) hold(event.code, mask);
@@ -356,6 +488,18 @@
     }
     requestAnimationFrame(frame);
   }
-  setPower(true);
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+  powered = saved?.power !== false;
+  if (saved?.sound === false) speaker.setEnabled(false);
+  byId("sound").value = Number(speaker.enabled);
+  byId("sound").setAttribute("aria-valuetext", speaker.enabled ? "On" : "Off");
+  if ([0, 1, 2].includes(saved?.mode)) modePosition = saved.mode;
+  difficulty.value = [1, 2, 3, 4, 5].includes(saved?.difficulty) ? saved.difficulty : 3;
+  const initial = saved?.cartridge === null ? null :
+    A64_LIBRARY.find(cart => cart.id === saved?.cartridge) ?? A64_LIBRARY[0];
+  if (initial) A64Contacts.clean(initial.id);
+  insert(initial, true);
+  document.querySelector(".device-controls").addEventListener("change", saveHardware);
   requestAnimationFrame(frame);
 })();

@@ -14,17 +14,17 @@ The emulator defaults to red lamps, matching the fictional hardware. The hue sli
 
 | Cartridge | Controls |
 | --- | --- |
-| Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU or Rally. |
+| Tennis | Use ↑ / ↓ and serve with Z or Space. The Game mode switch selects CPU, 2 Player or Rally. |
 | Growing Snake | Use the arrows to steer. Eat the dot and grow to 16 segments. In **Wraparound**, crossing an edge brings the snake out on the opposite side. |
 | Block Drop | Use ← / → to move, ↑ to rotate, ↓ to fall faster, and Z or Space to drop. Stack the seven tetrominoes and clear complete rows in a five-column well. Gravity speeds up as you clear rows. **Mini** restores the original smaller pieces and steady gravity. |
-| Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks in three lives. The cartridge starts in **Fixed Wall**. In **Shifting Wall**, each paddle return slides the top brick row right and the bottom row left, wrapping at the ends. |
+| Brick Breaker | Use ← / → to move the paddle. Z or Space launches the ball. Clear all 12 bricks with one to five lives. Mode 1 is **Fixed Wall**. In **Shifting Wall**, each paddle return slides the top brick row right and the bottom row left, wrapping at the ends. |
 | Cellular Automaton | Press Z or Space for one generation. Hold it to run. Edit cells in the memory monitor, then press Run to resume. Edges wrap. In **Sparks**, exactly two live neighbors light up a dark cell, and all currently lit cells go dark. |
 
 Escape pauses or resumes the clock. The on-screen buttons also accept mouse and touch input.
 
-Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. The ball starts at two LED steps per second and gains a quarter step per second for each point you win. In **Rally**, the ball travels at four steps per second and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
+Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. The ball starts at two LED steps per second and gains a quarter step per second for each point you win. In **2 Player** (first to 15) and **Rally** (cooperative), a hit hands the D-pad to the receiving paddle. Each serve starts at 2.5 steps per second and gains a quarter step every two returns, up to five steps per second. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
 
-After a point, the LEDs show your score in the upper left and the CPU’s in the lower right until you serve again. In Rally, **P1** controls the left paddle and **P2** controls the right. The first ball travels right, so P2 gets the machine first. After a miss, the LEDs show any successful return count for one second, then flash the receiving player’s number before the court reappears. Press Z to serve. Rally reuses the CPU victory tune’s four counter bits to time the display.
+After a point, the LEDs show your score in the upper left and the CPU’s in the lower right until you serve again. In both shared modes, **P1** controls the left paddle and **P2** controls the right. The first ball travels right, so P2 gets the machine first. After a miss, the LEDs show the competitive score or any successful Rally return count for one second, then flash the receiving player’s number before the court reappears. Press Z to serve. Rally reuses the CPU victory tune’s four counter bits to time the display.
 
 Growing Snake shows your final length after the ending beeps. Block Drop shows rows cleared when the stack jams, up to 15. Brick Breaker shows bricks cleared after a miss or a win. The top row shows one dot per remaining life, with a blank row separating the dots from the score. Tap left or right to aim again, or press Z to launch.
 
@@ -34,7 +34,13 @@ Growing Snake shows your final length after the ending beeps. Block Drop shows r
 >
 > This is normal.
 
-The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
+### Operating the apparatus
+
+Tennis comes installed with Power and Sound on, Mode 1 and Difficulty 3. Click a title or drag its icon to the top slot. Pull the installed cartridge out and release to put it away, or push it back in before letting go. If the picture looks peculiar, inspect the gold contacts. Loose matter may shift in transit.
+
+Drag the four switches on the front even with the power off. The lower the difficulty number, the harder the game. It sets human paddle length in Tennis, speed in Growing Snake, starting speed in Block Drop and starting lives in Brick Breaker. On two-mode cartridges, positions 2 and 3 both select the alternate game. Changing mode or difficulty starts a fresh game. Cellular Automaton is the exception. Mode changes the rule on the next generation, and Difficulty selects a pattern for insertion or Restart without erasing the current board.
+
+The browser remembers the switches and which cartridge is seated, including an empty slot. Reloading boots a fresh game with clean contacts on the seated cartridge. Game state stays in the one register. Pause and single-step are in the memory panel.
 
 Block Drop was inspired by the falling-block puzzle Alexey Pajitnov created in 1984 at the Soviet Academy of Sciences in Moscow. The 5 × 8 pile takes 40 bits. The other 24 hold the piece’s position and rotation, the sequence state, a gravity timer, a row counter, and flags. Standard generates tetrominoes with a seven-bit generator. Mini uses that same field to index a fixed sequence of dominoes, straight and bent triples, and single-square plugs in cartridge ROM. The row counter tops out at 15, and you can keep clearing rows until the stack jams. [Computer History Museum](https://www.computerhistory.org/revolution/computer-games/16/194/811)
 
@@ -50,7 +56,7 @@ Cellular Automaton implements John Conway’s Life rules on a wrapping 8 × 8 gr
 
 The console has a single buzzer for paddle hits, broken bricks, pickups, and other game events. Tennis plays the opening of Beethoven’s *Für Elise* when a player wins. Brick Breaker plays the opening of Mozart’s *Rondo alla turca* when the last brick breaks. Both excerpts are synthesized one note per clock pulse. [Beethoven-Haus archive](https://www.beethoven.de/en/media/view/5010945952710656/scan/0) and [Mozart’s score](https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca-let.pdf)
 
-Each of those cartridges uses four of its register bits to step through a melody in ROM. Growing Snake reuses its turn field for the second note of its two-note ending. Cellular Automaton maps the live-cell count to a pitch on every generation and needs zero audio bits. The browser turns each output into a single short tone. The **Sound** button mutes that output while the clock keeps running.
+Each of those cartridges uses four of its register bits to step through a melody in ROM. Growing Snake reuses its turn field for the second note of its two-note ending. Cellular Automaton maps the live-cell count to a pitch on every generation and needs zero audio bits. The browser turns each output into a single short tone. The **Sound** switch mutes that output while the clock keeps running. The plastic still makes noise. The six [handling sounds](assets/foley/SOURCES.md) come from the soundtrack of *Henry Browne, Farmer* (1942).
 
 ## 1996 launch campaign
 

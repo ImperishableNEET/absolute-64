@@ -1,0 +1,82 @@
+/* The icon is the touch grip. The rest of the rack still scrolls normally. */
+.cart { cursor: grab; touch-action: pan-y; user-select: none; }
+.cart canvas { touch-action: none; }
+.cart.in-hand { opacity: .55; }
+body:has(.cart.in-hand), body:has(.cart.in-hand) * { cursor: grabbing; user-select: none; }
+
+/* Measure the slot inside the cabinet, including any perspective on its case. */
+.slot-mouth {
+  position: absolute;
+  z-index: 3;
+  left: 25.7%;
+  top: 6.9%;
+  width: 48.6%;
+  height: 8%;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+.cabinet:has(#cartridge-slot:not([hidden])) .slot-mouth { pointer-events: auto; cursor: grab; }
+.cabinet:has(.slot-mouth.accepting) .cabinet-art:first-child { visibility: visible; }
+.cabinet:has(.slot-mouth.accepting) :is(.cabinet-art-loaded, #cartridge-slot),
+.cabinet:has(.slot-mouth.accepting)::before { visibility: hidden; }
+.slot-mouth.accepting::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: #e8dabb88;
+  box-shadow: 0 1px 3px #0009;
+}
+
+/* Reuse the actual loaded-cabinet photograph and its printed marquee. */
+.cart-flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  container-type: inline-size;
+  aspect-ratio: 3 / 4;
+  transform-origin: 50% 11%;
+  pointer-events: none;
+  filter: drop-shadow(4px 9px 5px #22181366);
+  will-change: transform;
+}
+.cart-flight::before, .cart-flight::after {
+  content: "";
+  position: absolute;
+}
+.cart-flight::before {
+  inset: 0;
+  background: var(--shell-photo) center / contain no-repeat;
+  clip-path: polygon(25.7% 8.2%, 26.4% 7.3%, 28% 6.9%, 72% 6.9%,
+    73.5% 7.4%, 74.3% 8.2%, 74.3% 14.9%, 25.7% 14.9%);
+  filter: brightness(.84);
+}
+.cart-flight::after {
+  z-index: -1;
+  left: 25.8%;
+  top: 14%;
+  width: 48.4%;
+  height: 10%;
+  box-sizing: border-box;
+  border-radius: 0 0 1cqi 1cqi;
+  border-bottom: .9cqi solid #161516;
+  background:
+    repeating-linear-gradient(90deg, #987545 0 .5cqi, #342e27 .6cqi .95cqi) bottom center / 74% 1cqi no-repeat,
+    repeating-linear-gradient(#0007 0 .3cqi, #fff2 .4cqi .55cqi, transparent .65cqi 1cqi) center / 86% 42% no-repeat,
+    linear-gradient(95deg, #242326 0%, #3f3e41 5%, #272629 76%, #121113 100%);
+  box-shadow: inset .35cqi 0 .4cqi #ffffff3d, inset -.5cqi 0 .5cqi #000a;
+}
+.cart-flight canvas {
+  width: 5.44cqi;
+  height: 5.44cqi;
+  border: max(1px, .5cqi) solid #a8372e;
+}
+.cart-flight .cartridge-title span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  transform: translate(-50%, -50%) scaleX(var(--title-scale, 1));
+}
