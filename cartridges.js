@@ -153,7 +153,12 @@
       const s = pongRAM.unpack(word);
       if (!s.initialized) return 0n;
       if (s.phase && (s.leftScore || s.rightScore)) {
-        if (s.rally) return tennisNumber((s.rightScore << 4) | s.leftScore, 1, 2, rallyDigits);
+        if (s.rally) {
+          const returns = (s.rightScore << 4) | s.leftScore;
+          return returns < 100
+            ? tennisNumber(returns, 1, 3, tennisDigits)
+            : tennisNumber(returns, 1, 2, rallyDigits);
+        }
         // Two five-column scores would overlap on the middle two rows at full height.
         const compact = s.leftScore >= 10 && s.rightScore >= 10;
         return tennisCornerScore(s.leftScore, false, compact) |

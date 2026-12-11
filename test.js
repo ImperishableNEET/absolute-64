@@ -120,6 +120,11 @@ test("Tennis renders scores from the latch between serves and returns to the cou
     "........", "##.##.##", ".#.#..#.", "#..##.##",
     "#...#..#", "##.##.##", "........", "........"
   ]);
+  const rallyTwelve = pong.layout.pack({ ...waiting, leftScore: 12, rally: 1 });
+  assert.deepEqual(rows(rallyTwelve), [
+    "........", ".#..###.", "##....#.", ".#..###.",
+    ".#..#...", "###.###.", "........", "........"
+  ]);
   const served = pong.next(rallyScore, INPUT.a, INPUT.a);
   assert.match(pong.readout(served), /^RALLY 0/);
   assert.equal(pong.video(served), pong.video(pong.boot));
