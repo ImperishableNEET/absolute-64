@@ -374,6 +374,13 @@ canvas { display: block; image-rendering: pixelated; }
 .manual { padding-block: 8px 0; }
 .manual p { margin: 0 0 7px; font-size: 13px; }
 .manual .keys { color: var(--muted); font: 11px/1.8 var(--mono); }
+.numeral-note summary {
+  width: fit-content;
+  cursor: pointer;
+  font: bold 12px/1.8 var(--mono);
+  text-transform: uppercase;
+}
+.numeral-note[open] summary { margin-bottom: 5px; }
 kbd { border: 1px solid var(--line); padding: 0 3px; color: var(--ink); font-size: 10px; }
 .keys kbd:not(:first-child) { margin-left: 6px; }
 

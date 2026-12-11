@@ -28,6 +28,12 @@ After a point, the LEDs show your score in the upper left and the CPU’s in the
 
 Growing Snake shows your final length after the ending beeps. Block Drop shows rows cleared when the stack jams, up to 15. Brick Breaker shows bricks cleared after a miss or a win. The top row shows one dot per remaining life, with a blank row separating the dots from the score. Tap left or right to aim again, or press Z to launch.
 
+> **A NOTE REGARDING NUMERALS**
+>
+> Due to the advanced display capabilities of the Absolute 64, the appearance of individual numerals may vary according to the cartridge, game mode, current score, and adjacent numerals.
+>
+> This is normal.
+
 The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
 
 Block Drop was inspired by the falling-block puzzle Alexey Pajitnov created in 1984 at the Soviet Academy of Sciences in Moscow. The 5 × 8 pile takes 40 bits. The other 24 hold the piece’s position and rotation, the sequence state, a gravity timer, a row counter, and flags. Standard generates tetrominoes with a seven-bit generator. Mini uses that same field to index a fixed sequence of dominoes, straight and bent triples, and single-square plugs in cartridge ROM. The row counter tops out at 15, and you can keep clearing rows until the stack jams. [Computer History Museum](https://www.computerhistory.org/revolution/computer-games/16/194/811)
