@@ -41,6 +41,7 @@ button:disabled { cursor: default; opacity: .52; }
 .imprint, .creator {font-family:Arial, Helvetica, sans-serif;white-space:nowrap}
 .imprint {font-size:clamp(28px, 4.2vw, 46px)}
 .publisher {
+  text-align:center;
   display:block;
   font-size:max(10px,.25em);
   color:var(--muted);
