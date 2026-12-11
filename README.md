@@ -5,9 +5,12 @@
 [**Play in your browser**](https://imperishableneet.github.io/absolute-64/) · [Controls and game modes](PLAYING.md) · [Cartridge source](cartridges.js)
 
 <p align="center">
-<a href="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png"><img src="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png" height="268" alt="Holiday catalog featuring Growing Snake and the five launch cartridges"></a>
-<a href="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png" height="268" alt="Think fast, Hotshot. Brick Breaker magazine ad"></a>
-<a href="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png" height="268" alt="Everybody wants a turn. Tennis Rally magazine ad"></a>
+<a href="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png"><img src="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png" width="97%" alt="Holiday catalog featuring Growing Snake and the five launch cartridges"></a>
+</p>
+
+<p align="center">
+<a href="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png" width="35%" alt="Think fast, Hotshot. Brick Breaker magazine ad"></a>
+<a href="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png" width="62%" alt="Everybody wants a turn. Tennis Rally magazine ad"></a>
 </p>
 
 <p align="center"><em>Torment Nexus, LLC &middot; Holiday 1996 print campaign</em></p>
