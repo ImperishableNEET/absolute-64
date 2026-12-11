@@ -8,7 +8,9 @@
 
 Absolute 64 is a fantasy tabletop arcade with a single 64-bit register. The register is its RAM, VRAM, and save memory. The native display is 8 × 8, with one on/off lamp per pixel.
 
-Open [index.html](index.html) in a modern browser. The console and five cartridges run offline with no dependencies.
+**[Play Absolute 64 in your browser](https://imperishableneet.github.io/absolute-64/).**
+
+For offline play, open [index.html](index.html) in a modern browser. The console and five cartridges run offline with no dependencies.
 
 The emulator defaults to red lamps, matching the fictional hardware. The hue slider also recolors the unlettered Action button. Brightness adjusts the lamps.
 
