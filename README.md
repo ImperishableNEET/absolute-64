@@ -4,6 +4,14 @@
 
 [**Play in your browser**](https://imperishableneet.github.io/absolute-64/) · [Controls and game modes](PLAYING.md) · [Cartridge source](cartridges.js)
 
+<p align="center">
+<a href="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png"><img src="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png" height="268" alt="Holiday catalog featuring Growing Snake and the five launch cartridges"></a>
+<a href="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png" height="268" alt="Think fast, Hotshot. Brick Breaker magazine ad"></a>
+<a href="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png" height="268" alt="Everybody wants a turn. Tennis Rally magazine ad"></a>
+</p>
+
+<p align="center"><em>Torment Nexus, LLC &middot; Holiday 1996 print campaign</em></p>
+
 To play offline, download and extract the repository, then open [index.html](index.html). All five cartridges run locally without a build step or server.
 
 ## Machine model
@@ -49,11 +57,3 @@ The frontend is **skeuomorphic and diegetic**. You operate the simulated hardwar
 The browser handles the physical simulation, including light spilling onto the bezel, dusty cartridge contacts, [mechanical sounds](assets/foley/SOURCES.md) and folded paper manuals. It remembers the installed cartridge and switch positions across reloads. Reloading boots a fresh game. The memory monitor, single-step control and display tuning sit outside the simulated console.
 
 Run the test suite with `node --test test.js`.
-
-## Fictional 1996 print campaign
-
-The holiday catalog and two magazine ads appear below the emulator. Select a page to open it at full resolution.
-
-<a href="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png"><img src="promotional/Absolute%2064%20-%201996%20Mail%20Order%20Catalog.png" height="235" alt="Holiday catalog featuring Growing Snake and the five launch cartridges"></a>
-<a href="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Hotshot%20Magazine%20Ad.png" height="235" alt="Think fast, Hotshot. Brick Breaker magazine ad"></a>
-<a href="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png"><img src="promotional/Absolute%2064%20-%201996%20Tennis%20Magazine%20Ad.png" height="235" alt="Everybody wants a turn. Tennis Rally magazine ad"></a>
