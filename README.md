@@ -22,9 +22,9 @@ The emulator defaults to red lamps, matching the fictional hardware. The hue sli
 
 Escape pauses or resumes the clock. The on-screen buttons also accept mouse and touch input.
 
-Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. In **Rally**, the ball moves twice as fast and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
+Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim your return. The CPU reacts only in its own half and can move one row at a time. The ball starts at two LED steps per second and gains a quarter step per second for each point you win. In **Rally**, the ball travels at four steps per second and a hit hands the D-pad to the receiving paddle. Pass the whole machine to your friend after every hit, or see how many returns you can make solo.
 
-After a point, the LEDs show your score in the upper left and the CPU’s in the lower right until you serve again. In Rally, a miss ends the streak and shows the return count if you made at least one return. The digits are stored in cartridge ROM and drawn from the existing score bits.
+After a point, the LEDs show your score in the upper left and the CPU’s in the lower right until you serve again. In Rally, **P1** controls the left paddle and **P2** controls the right. The first ball travels right, so P2 gets the machine first. After a miss, the LEDs show any successful return count for one second, then flash the receiving player’s number before the court reappears. Press Z to serve. Rally reuses the CPU victory tune’s four counter bits to time the display.
 
 Growing Snake shows your final length after the ending beeps. Block Drop shows rows cleared when the stack jams, up to 15. Brick Breaker shows bricks cleared after a miss or a win. The top row shows one dot per remaining life, with a blank row separating the dots from the score. Tap left or right to aim again, or press Z to launch.
 

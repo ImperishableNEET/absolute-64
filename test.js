@@ -74,11 +74,52 @@ test("the Tennis CPU moves by itself and returns balls for points", () => {
   assert.match(pong.readout(hardware.word), /CPU [1-9]/);
 });
 
+test("CPU Tennis gains one step per 32 ticks for every player point", () => {
+  for (let leftScore = 0; leftScore < 15; leftScore++) {
+    let state = { ...pong.layout.unpack(pong.boot), leftScore, rightScore: 14, phase: 0 };
+    let steps = 0;
+    for (let tick = 0; tick < 32; tick++) {
+      // Keep the ball away from the paddles while measuring its clock.
+      const before = pong.layout.pack({ ...state, x: 3 });
+      state = pong.layout.unpack(pong.next(before, 0, 0));
+      if (state.x === 4) steps++;
+    }
+    assert.equal(steps, 8 + leftScore);
+  }
+});
+
+test("Rally shows the score, then the receiving player, then waits for a serve", () => {
+  for (const rightward of [0, 1]) {
+    const miss = pong.layout.pack({ initialized: 1, rally: 1, rightward, leftScore: 3,
+      x: rightward ? 6 : 1, y: 5, downward: 1, divider: 2 });
+    let word = pong.next(miss, 0, 0);
+    const score = pong.video(word);
+    for (let tick = 0; tick < 8; tick++) {
+      assert.equal(pong.video(word), score);
+      word = pong.next(word, 0, 0);
+    }
+    assert.ok(pong.readout(word).startsWith(rightward ? "RDY P2" : "RDY P1"));
+    const cue = pong.video(word);
+    assert.equal(cue & 0xff000000n, 0n);
+    const blankEdge = rightward ? 0x0101010100000000n : 0x8080808000000000n;
+    assert.equal(cue & blankEdge, 0n);
+    for (let tick = 0; tick < 7; tick++) {
+      assert.equal(pong.video(word), cue);
+      word = pong.next(word, 0, 0);
+    }
+    assert.equal(population(pong.video(word)), 5);
+    assert.equal(pong.next(word, 0, 0), word);
+    assert.equal(pong.layout.unpack(pong.next(word, INPUT.a, INPUT.a)).phase, 0);
+  }
+});
+
 test("Rally hands the D-pad to the receiver immediately after a return", () => {
   const hardware = createMachine();
   hardware.boot(pong);
   hardware.clock(pong, INPUT.mode, INPUT.mode);
   assert.equal(pong.mode(hardware.word), 1);
+  assert.match(pong.readout(hardware.word), /RDY P2/);
+  for (let i = 0; i < 7; i++) hardware.clock(pong);
   hardware.clock(pong, INPUT.up);
   assert.ok(hardware.video(pong) & pixel(7, 5));
   assert.ok(hardware.video(pong) & pixel(0, 1));
@@ -90,7 +131,7 @@ test("Rally hands the D-pad to the receiver immediately after a return", () => {
   assert.ok(hardware.video(pong) & pixel(0, 3));
   assert.ok(hardware.video(pong) & pixel(7, 7));
   hardware.restart(pong);
-  assert.match(pong.readout(hardware.word), /RALLY 0  ·  RIGHT PADDLE  ·  Z TO SERVE/);
+  assert.match(pong.readout(hardware.word), /RDY P2  ·  RIGHT PADDLE  ·  Z TO SERVE/);
   hardware.clock(pong, 0, INPUT.mode);
   assert.equal(hardware.word, pong.boot);
 });

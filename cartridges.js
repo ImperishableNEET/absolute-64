@@ -79,9 +79,20 @@
   const pongRAM = fields({
     x: 3, y: 3, rightward: 1, downward: 1,
     leftPaddle: 3, rightPaddle: 3, leftScore: 4, rightScore: 4,
-    divider: 2, phase: 2, initialized: 1, jingle: 4, rally: 1
+    divider: 2, phase: 2, initialized: 1, jingle: 4, rally: 1, fraction: 3
   });
+  // Rally borrows the CPU melody counter between serves. At 8 Hz the
+  // score gets eight ticks, the player cue gets seven, then the court waits.
+  const RALLY_READY = 8;
+  const RALLY_COURT = 15;
+  const readyHeader = drawDigit("322", 2, 0, 0) | drawDigit("656", 3, 2, 0) | drawDigit("522", 3, 5, 0);
+  function rallyCue(rightward) {
+    const left = rightward ? 1 : 0;
+    return readyHeader | drawDigit("7574", 3, left, 4) |
+      drawDigit(rightward ? "7127" : "2627", 3, left + 4, 4);
+  }
   const tennisBoot = Object.freeze([0, 1].map(rally => pongRAM.pack({
+    jingle: rally ? RALLY_READY : 0,
     x: 4, y: 4, rightward: 1, downward: 1, leftPaddle: 1, rightPaddle: 6, phase: 1, initialized: 1, rally
   })));
   const pong = Object.freeze({
@@ -90,8 +101,8 @@
     boot: tennisBoot[0],
     layout: pongRAM,
     modeLabels: Object.freeze(["CPU", "Rally"]),
-    manual: "Use ↑ / ↓ for the left paddle. Press Z to serve. Your score is upper left and the CPU’s is lower right. First to 15 wins.",
-    alternateManual: "Two people. One D-pad. Pass the machine after each hit and keep the rally going. The LEDs count your returns after a miss. You can also play solo.",
+    manual: "Use ↑ / ↓ for the left paddle. Press Z to serve. Your score is upper left and the CPU’s is lower right. Each point you win speeds up the ball. First to 15 wins.",
+    alternateManual: "P1 takes the left paddle. P2 takes the right and starts. Watch for your number, press Z to serve, then pass the machine after each hit.",
     mode(word) {
       const s = pongRAM.unpack(word);
       return s.initialized ? s.rally : 0;
@@ -115,12 +126,17 @@
       if (s.phase === 1) {
         if (pressed & I.a) {
           s.phase = 0;
-          if (rally) s.leftScore = s.rightScore = 0;
+          if (rally) s.leftScore = s.rightScore = s.jingle = 0;
+        } else if (rally && s.jingle < RALLY_COURT) {
+          s.jingle++;
         }
         return pongRAM.pack(s);
       }
-      s.divider = (s.divider + 1) & (rally ? 1 : 3);
-      if (s.divider) return pongRAM.pack(s);
+      // Each cell takes 32 units. At 8 Hz one extra unit per tick adds 0.25 cells/s.
+      const progress = s.divider * 8 + s.fraction + (rally ? 16 : 8 + s.leftScore);
+      s.divider = (progress >> 3) & 3;
+      s.fraction = progress & 7;
+      if (progress < 32) return pongRAM.pack(s);
       if (s.y === 0) s.downward = 1;
       if (s.y === 7) s.downward = 0;
       const nextY = s.y + (s.downward ? 1 : -1);
@@ -150,7 +166,10 @@
           }
         } else {
           s.phase = 1;
-          if (!rally) {
+          s.divider = s.fraction = 0;
+          if (rally) {
+            s.jingle = s.leftScore || s.rightScore ? 0 : RALLY_READY;
+          } else {
             if (s.rightward) s.leftScore = Math.min(15, s.leftScore + 1);
             else s.rightScore = Math.min(15, s.rightScore + 1);
             s.phase = s.leftScore === 15 ? 2 : s.rightScore === 15 ? 3 : 1;
@@ -177,11 +196,14 @@
     video(word) {
       const s = pongRAM.unpack(word);
       if (!s.initialized) return 0n;
-      if (s.phase && (s.leftScore || s.rightScore)) {
-        if (s.rally) {
-          const returns = (s.rightScore << 4) | s.leftScore;
-          return centeredScore(returns);
+      if (s.rally && s.phase === 1) {
+        if (s.jingle < RALLY_READY && (s.leftScore || s.rightScore)) {
+          return centeredScore((s.rightScore << 4) | s.leftScore);
         }
+        if (s.jingle >= RALLY_READY && s.jingle < RALLY_COURT) {
+          return rallyCue(s.rightward);
+        }
+      } else if (s.phase && (s.leftScore || s.rightScore)) {
         // Two five-column scores would overlap on the middle two rows at full height.
         const compact = s.leftScore >= 10 && s.rightScore >= 10;
         return tennisCornerScore(s.leftScore, false, compact) |
@@ -196,6 +218,9 @@
       if (s.rally) {
         const returns = (s.rightScore << 4) | s.leftScore;
         const paddle = s.rightward ? "RIGHT PADDLE" : "LEFT PADDLE";
+        if (s.phase === 1 && s.jingle >= RALLY_READY && s.jingle < RALLY_COURT) {
+          return `RDY P${s.rightward ? 2 : 1}  ·  ${paddle}  ·  Z TO SERVE`;
+        }
         return `RALLY ${returns}  ·  ${paddle}${s.phase ? "  ·  Z TO SERVE" : ""}`;
       }
       const winner = s.phase === 2 ? "YOU WIN" : "CPU WINS";
