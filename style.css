@@ -66,24 +66,28 @@ button:disabled { cursor: default; opacity: .52; }
   text-transform:uppercase;
   letter-spacing:.158em;
 }
-.creator {text-align:right;font-size:clamp(14px,1.45vw,17px);color:var(--muted)}
+.creator {text-align:center;font-size:clamp(13px,1.3vw,15px);font-weight:400;color:var(--muted)}
 .creator b {color:var(--ink);letter-spacing:-.025em}
 .creator nav {
   display:flex;
-  justify-content:flex-end;
-  gap:5px;
-  margin:5px -6px -5px 0;
+  justify-content:center;
+  gap:9px;
+  margin:4px 0 -4px;
 }
 .creator a {display:grid;place-items:center;width:34px;height:34px;color:var(--ink)}
 .creator svg {width:21px;height:21px;fill:currentColor}
 .creator a:last-child svg {width:19px;height:19px}
-.creator a:hover,.creator a:focus-visible {color:var(--accent)}
+.creator a:nth-child(1) {--hover-color:#6639ba}
+.creator a:nth-child(2) {--hover-color:#0069d9}
+.creator a:nth-child(3) {--hover-color:#fff}
+.creator a:is(:hover, :focus-visible) {color:var(--hover-color)}
+.creator a:last-child:is(:hover, :focus-visible) {background:#111;border-radius:4px}
 @media(max-width:600px) {
   .masthead {gap:6px}
   .imprint {font-size:clamp(21px,5.95vw,28px)}
   .publisher b {letter-spacing:.055em}
-  .creator {font-size:clamp(11px,3.1vw,14px)}
-  .creator nav {gap:1px;margin-top:1px}
+  .creator {font-size:clamp(11px,2.8vw,13px)}
+  .creator nav {gap:4px;margin-top:1px}
   .creator svg {width:18px;height:18px}
   .creator a:last-child svg {width:16px;height:16px}
 }
