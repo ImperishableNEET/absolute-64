@@ -55,7 +55,7 @@
   const difficulty = byId("difficulty");
   let paused = false;
   let raw = false;
-  let pressed = 0;
+  let freshPresses = 0;
   let lastWord;
   let lastImage;
   let nextPulse;
@@ -140,7 +140,14 @@
       void cap.offsetWidth;
       cap.classList.add("struck");
     }
-    if (powered && rom && !paused) pressed |= mask & ~heldInput();
+    if (powered && rom && !paused && !(heldInput() & mask)) {
+      const before = machine.word;
+      const input = mask | modeInput();
+      machine.press(rom, input);
+      freshPresses |= mask;
+      draw();
+      if (speaker.enabled) speaker.play(rom.note(before, machine.word, input));
+    }
     heldByDevice.set(device, mask);
     refreshController();
   }
@@ -149,7 +156,7 @@
     refreshController();
   }
   function clearInput() {
-    pressed = 0;
+    freshPresses = 0;
     heldByDevice.clear();
     refreshController();
   }
@@ -175,7 +182,7 @@
     pong: [
       "For the ball coming to your side, operate UP or DOWN. Press the round key to deliver the ball. The person receiving the ball shall have possession of the whole machine.",
       "1. CPU — Play with the apparatus. Each point obtained by you increases the speed. 2. TWO PERSONS — First obtaining 15 points wins. 3. RALLY — Count together the number of good returns. In 2 and 3, P2 begins at right. After striking, immediately transfer the apparatus to the other person.",
-      "The figure indicates the length of your bat in lamps. At 1 the bat is very short. At 5 it is very convenient. The computer bat is always of two lamps."
+      "The figure indicates the length of your bat in lamps. At 1 the bat is very short. At 5 it is very convenient. The computer is supplied with a bat of equal length."
     ],
     snake: [
       "Direct the head by the four direction keys. On eating the solitary light, one section of body is supplied. At the length of 16 the snake has eaten sufficiently.",
@@ -268,18 +275,33 @@
     // The standby-backed register retains the exact same word with video off.
     setPaused(false);
   }
+  function exchangePaper(cartridge, startup) {
+    const paper = document.querySelector(".operating-notes");
+    paper.getAnimations().forEach(animation => animation.cancel());
+    paper.inert = !cartridge;
+    const animate = !startup && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rest = { translate: "0px", opacity: 1 };
+    const away = { translate: "min(5vw, 48px) 3px", opacity: 0 };
+    function arrive() {
+      paper.hidden = !cartridge;
+      if (!cartridge) return;
+      showLeaflet(cartridge);
+      A64Paper.print(paper, cartridge.id);
+      if (animate) paper.animate([away, rest], { duration: 155, easing: "ease-out" });
+    }
+    if (animate && !paper.hidden) {
+      const exit = paper.animate([rest, away], {
+        duration: cartridge ? 85 : 125, easing: "ease-in", fill: "forwards"
+      });
+      exit.onfinish = () => {
+        exit.cancel();
+        arrive();
+      };
+    } else arrive();
+  }
   function insert(cartridge, startup = false) {
     if (!startup && rom) globalThis.A64Foley?.play("remove");
-    const paper = document.querySelector(".operating-notes");
-    if (cartridge) showLeaflet(cartridge);
-    paper.getAnimations().forEach(animation => animation.cancel());
-    paper.hidden = false;
-    if (!startup && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const motion = paper.animate([{ transform: "translateX(30px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-        { duration: 175, easing: "ease-out", direction: cartridge ? "normal" : "reverse" });
-      if (!cartridge) motion.onfinish = () => { if (!rom) paper.hidden = true; };
-    } else paper.hidden = !cartridge;
-    paper.inert = !cartridge;
+    exchangePaper(cartridge, startup);
     speaker.stop();
     rom = cartridge;
     A64Contacts.connect(rom?.id, slots.get(rom)?.dataset.dragInsert === "true");
@@ -315,7 +337,6 @@
       focusScreen();
       announce(`${rom.title} inserted. ${instructions}`);
       globalThis.A64Foley?.play("seat");
-      if (powered) speaker.play(88);
     } else {
       announce("Cartridge ejected.");
     }
@@ -357,7 +378,10 @@
     const title = document.createElement("strong");
     title.textContent = cartridge.title;
     button.append(thumbnail, title);
-    button.addEventListener("click", () => insert(cartridge));
+    button.addEventListener("click", () => {
+      if (cartridge !== rom || button.dataset.dragInsert === "true" || A64Contacts.fault) insert(cartridge);
+      else focusScreen();
+    });
     slots.set(cartridge, button);
     byId("slots").append(button);
   }
@@ -479,8 +503,9 @@
     if (powered && rom && !paused) {
       nextPulse ??= now + PULSE_MS;
       if (now >= nextPulse) {
-        clockCartridge(heldInput() | pressed, pressed);
-        pressed = 0;
+        // The controller already delivered the leading edge synchronously.
+        clockCartridge(heldInput() & ~freshPresses);
+        freshPresses = 0;
         nextPulse += PULSE_MS;
         if (nextPulse < now) nextPulse = now + PULSE_MS;
         draw();

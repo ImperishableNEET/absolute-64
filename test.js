@@ -38,7 +38,7 @@ test("there is one writable 64-bit word for CPU, video, and manual edits", () =>
 test("Tennis can be won against the CPU and its victory tune lives in the register", () => {
   const hardware = createMachine();
   hardware.boot(pong);
-  assert.equal(hardware.video(pong), pixel(0, 1) | pixel(0, 2) | pixel(0, 3) | pixel(4, 4) | pixel(7, 6) | pixel(7, 7));
+  assert.equal(hardware.video(pong), pixel(0, 1) | pixel(0, 2) | pixel(0, 3) | pixel(4, 4) | pixel(7, 5) | pixel(7, 6) | pixel(7, 7));
   hardware.clock(pong, 2 * INPUT.level, INPUT.mode);
   const start = hardware.word;
   let previous;
@@ -180,7 +180,17 @@ test("the five switch positions set reach, lives, snake speed and gravity", () =
   for (let level = 1; level <= 5; level++) {
     const input = level * INPUT.level;
     const boot = rom => rom.next(rom.boot, input, INPUT.mode);
-    assert.equal(population(pong.video(boot(pong))), level + 3);
+    const court = pong.video(boot(pong));
+    assert.equal(population(court & 0x0101010101010101n), level);
+    assert.equal(population(court & 0x8080808080808080n), level);
+    for (let row = 0; row < 8; row++) {
+      const approaching = pong.layout.pack({ initialized: 1, length: level, rightPaddle: 1,
+        x: 6, y: row ? row - 1 : 1, downward: Number(row > 0), rightward: 1, divider: 3 });
+      const result = pong.layout.unpack(pong.next(approaching, 0, 0));
+      const covered = row >= result.rightPaddle && row < result.rightPaddle + level;
+      assert.equal(result.leftScore, Number(!covered));
+      assert.ok(result.rightPaddle <= 8 - level);
+    }
     assert.equal(breakout.layout.unpack(breakout.restart(boot(breakout))).lives, level);
     const score = breakout.layout.pack({ initialized: 1, phase: 1, divider: 1, lives: level });
     assert.equal(population(breakout.video(score) & 255n), level);
@@ -515,4 +525,79 @@ test("every cartridge handles arbitrary register edits without extra state", () 
       assert.equal(hardware.video(rom), A64.u64(rom.video(hardware.word)));
     }
   }
+});
+
+
+test("button edges update the register without ticking game timers", () => {
+  const hardware = createMachine();
+  for (const [rom, key, field] of [
+    [pong, INPUT.down, "leftPaddle"], [breakout, INPUT.left, "paddle"],
+    [blockDrop, INPUT.up, "rotation"], [snake, INPUT.down, "pending"]
+  ]) {
+    hardware.boot(rom);
+    const before = rom.layout.unpack(hardware.word);
+    hardware.press(rom, key);
+    const after = rom.layout.unpack(hardware.word);
+    assert.notEqual(after[field], before[field], rom.title);
+    assert.equal(after.divider, before.divider);
+    assert.equal(after.y, before.y);
+    assert.equal(after.head, before.head);
+  }
+  hardware.boot(life);
+  hardware.press(life, INPUT.a);
+  assert.equal(hardware.word, life.next(life.boot, INPUT.a, INPUT.a));
+});
+
+test("the CPU can be beaten at every matching paddle length", () => {
+  for (let length = 1; length <= 5; length++) {
+    let word = pong.next(pong.boot, length * INPUT.level, INPUT.mode);
+    let seed = 1234;
+    for (let tick = 0; tick < 4000; tick++) {
+      const s = pong.layout.unpack(word);
+      if (s.phase >= 2) break;
+      let target = s.y - (length >> 1);
+      if (s.x === 1) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const row = s.y + (s.downward ? 1 : -1);
+        target = (row < 0 ? 1 : row > 7 ? 6 : row) - Math.floor(seed / 2 ** 32 * length);
+      }
+      const direction = target < s.leftPaddle ? INPUT.up : target > s.leftPaddle ? INPUT.down : 0;
+      word = pong.next(word, direction, INPUT.a);
+    }
+    assert.equal(pong.layout.unpack(word).leftScore, 15, "length " + length);
+  }
+});
+
+test("handling audio starts silently and cancels a superseded seat", () => {
+  const played = [];
+  const handlers = {};
+  let delayed;
+  const scope = {
+    URL,
+    document: { currentScript: { src: "file:///absolute64/physical-sounds.js" } },
+    window: { addEventListener(name, fn) { handlers[name] = fn; } },
+    Audio: class {
+      constructor(url) { this.name = new URL(url).pathname.split("/").pop(); this.paused = true; }
+      play() { this.paused = false; played.push(this.name); return Promise.resolve(); }
+    },
+    setTimeout(fn) { delayed = fn; return 1; },
+    clearTimeout() { delayed = undefined; }
+  };
+  require("node:vm").runInNewContext(
+    require("node:fs").readFileSync(require.resolve("./physical-sounds.js"), "utf8"), scope);
+  handlers.pointerdown?.();
+  handlers.keydown?.();
+  assert.deepEqual(played, []);
+  const { play } = scope.A64Foley;
+  play("remove");
+  play("seat");
+  play("remove");
+  assert.equal(delayed, undefined);
+  assert.deepEqual(played, ["remove.wav"]);
+  play("seat");
+  handlers.blur();
+  assert.equal(delayed, undefined);
+  play("seat");
+  delayed();
+  assert.deepEqual(played, ["remove.wav", "seat.wav"]);
 });

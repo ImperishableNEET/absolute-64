@@ -60,6 +60,10 @@
       clock(rom, held = 0, pressed = 0) {
         if (rom) register = u64(rom.next(register, held & 1023, pressed & 63));
       },
+      // A button edge can latch controls without pulsing the oscillator.
+      press(rom, input) {
+        if (rom) register = u64(rom.next(register, input & 1023, input & 31, false));
+      },
       video(rom) { return rom ? u64(rom.video(register)) : register; }
     });
   }

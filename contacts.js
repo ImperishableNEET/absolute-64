@@ -30,7 +30,7 @@ globalThis.A64Contacts = (() => {
   }).observe(document.body, { childList: true });
 
   window.addEventListener("pointermove", event => {
-    if (!shaking || !event.isPrimary) return;
+    if (!shaking || !event.isPrimary || shaking.flight.dataset.pointer !== String(event.pointerId)) return;
     const s = shaking;
     const now = event.timeStamp;
     if (!s.last || now - s.last > 450) {
@@ -53,7 +53,27 @@ globalThis.A64Contacts = (() => {
     if (s.turns < 2) return;
     globalThis.A64Foley?.play("shake");
     dusty.delete(s.flight.dataset.cartridge);
-    s.dust.classList.add("dislodged");
+    // Detach the flecks in viewport space so they keep falling if the
+    // cartridge changes direction or gets put away in the same gesture.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const particle of [...s.dust.children]) {
+        const { left, top, width, height } = particle.getBoundingClientRect();
+        const drift = -Math.sign(dx) * (9 + Math.random() * 43) + Math.random() * 30 - 15;
+        const rise = Math.random() * 21;
+        const fall = 40 + Math.random() * 65;
+        particle.className = "loose-dust";
+        Object.assign(particle.style, { left: left + "px", top: top + "px",
+          width: width + "px", height: height + "px" });
+        document.body.append(particle);
+        const motion = particle.animate([
+          { transform: "none", opacity: 1 },
+          { transform: `translate(${drift * .45}px, ${-rise}px) rotate(95deg)`, opacity: .92, offset: .27, easing: "ease-in" },
+          { transform: `translate(${drift}px, ${fall}px) rotate(310deg)`, opacity: 0 }
+        ], { duration: 360 + Math.random() * 280, delay: Math.random() * 45, fill: "both" });
+        motion.onfinish = motion.oncancel = () => particle.remove();
+      }
+    }
+    s.dust.remove();
     shaking = null;
   });
 

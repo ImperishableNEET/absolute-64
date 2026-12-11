@@ -85,16 +85,17 @@
     drag.frame = requestAnimationFrame(follow);
   }
 
-  function finish(insert) {
+  function finish(insert, cancelled = false) {
     const item = drag;
     drag = null;
     if (item.grip.hasPointerCapture(item.id)) item.grip.releasePointerCapture(item.id);
     if (!item.flight) return;
+    delete item.flight.dataset.pointer;
     cancelAnimationFrame(item.frame);
     item.button.classList.remove("in-hand");
     mouth.classList.remove("accepting");
     if (!insert) {
-      globalThis.A64Foley?.play("away");
+      if (!cancelled) globalThis.A64Foley?.play("away");
       return item.flight.remove();
     }
     // Insert through the normal input path while audio still has user activation.
@@ -151,6 +152,7 @@
       drag.cy = slot.top + slot.height / 2;
       document.querySelector("#eject").click();
     }
+    drag.flight.dataset.pointer = String(event.pointerId);
     drag.height = drag.flight.offsetHeight;
     drag.lastFrame = performance.now();
     drag.liftedAt = drag.lastFrame;
@@ -165,15 +167,15 @@
   }, true);
   for (const name of ["lostpointercapture", "pointercancel"]) {
     window.addEventListener(name, event => {
-      if (drag?.id === event.pointerId) finish(false);
+      if (drag?.id === event.pointerId) finish(false, true);
     });
   }
-  window.addEventListener("blur", () => { if (drag) finish(false); });
+  window.addEventListener("blur", () => { if (drag) finish(false, true); });
   window.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !drag) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     suppressClick = true;
-    finish(false);
+    finish(false, true);
   }, true);
 })();

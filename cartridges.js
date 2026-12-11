@@ -99,14 +99,14 @@
     length,
     jingle: mode ? RALLY_READY : 0, competitive: Number(mode === 1), rally: Number(mode === 2),
     x: mode ? serveX(true) : 4, y: 4, rightward: 1, downward: 1,
-    leftPaddle: mode ? (8 - length) >> 1 : 1, rightPaddle: mode ? (8 - length) >> 1 : 6, phase: 1, initialized: 1
+    leftPaddle: mode ? (8 - length) >> 1 : 1, rightPaddle: mode ? (8 - length) >> 1 : 8 - length, phase: 1, initialized: 1
   });
   const paddleLength = s => clamp(s.length || 3, 1, 5);
   const pong = Object.freeze({
     id: "pong",
     title: "Tennis",
     boot: tennisBoot(0),
-    setting: level => level === 1 ? "1 LED per human paddle" : level + " LEDs per human paddle",
+    setting: level => level === 1 ? "1 LED per paddle" : level + " LEDs per paddle",
     layout: pongRAM,
     modeLabels: Object.freeze(["CPU", "2 Player", "Rally"]),
     manual: "Use ↑ / ↓ for the left paddle. Press Z to serve. Your score is upper left and the CPU’s is lower right. Each point you win speeds up the ball. First to 15 wins.",
@@ -119,14 +119,14 @@
     restart(word) {
       return tennisBoot(this.mode(word), paddleLength(pongRAM.unpack(word)));
     },
-    next(word, held, pressed) {
+    next(word, held, pressed, tick = true) {
       const s = pongRAM.unpack(word);
       if ((pressed & I.mode) || !s.initialized) {
         return tennisBoot(held & I.mode3 ? 2 : switchPosition(held), difficulty(held));
       }
       if (s.phase >= 2) {
         if (pressed & I.a) return this.restart(word);
-        if (!s.jingle) return word;
+        if (!tick || !s.jingle) return word;
         s.jingle = s.jingle < FUR_ELISE.length ? s.jingle + 1 : 0;
         return pongRAM.pack(s);
       }
@@ -141,11 +141,12 @@
           s.phase = 0;
           if (shared) s.jingle = s.streak = 0;
           if (rally) s.leftScore = s.rightScore = 0;
-        } else if (shared && s.jingle < RALLY_COURT) {
+        } else if (tick && shared && s.jingle < RALLY_COURT) {
           s.jingle++;
         }
         return pongRAM.pack(s);
       }
+      if (!tick) return pongRAM.pack(s);
       // Each cell takes 32 units. At 8 Hz one extra unit per tick adds 0.25 cells/s.
       const streak = rally ? (s.rightScore << 4) | s.leftScore : s.streak;
       const speed = shared ? 10 + Math.min(10, streak >> 1) : 8 + s.leftScore;
@@ -158,33 +159,44 @@
       const nextY = s.y + (s.downward ? 1 : -1);
       const nextX = s.x + (s.rightward ? 1 : -1);
       // The CPU reacts on alternate columns in its own half, one row per reaction.
-      if (!shared && s.rightward && (s.x === 4 || s.x === 6)) {
-        const move = nextY < s.rightPaddle ? -1 : nextY > s.rightPaddle + 1 ? 1 : 0;
-        s.rightPaddle = clamp(s.rightPaddle + move, 0, 6);
+      // After two returns the CPU commits to one end for a shot. A long
+      // paddle tracking on the impact tick could otherwise cover every angle.
+      const committed = !shared && s.streak >= 2;
+      if (committed && s.rightward && s.x <= 3) {
+        // Guard the end where the player hit the ball, ignoring the new angle.
+        const initialDown = s.x === 1 ? s.y >= 4 : s.streak === 3;
+        s.streak = initialDown ? 3 : 2;
+        s.rightPaddle = clamp(s.rightPaddle + (initialDown ? 1 : -1), 0, 8 - length);
+      } else if (!shared && !committed && s.rightward && (s.x === 4 || s.x === 6)) {
+        const target = length === 1 && s.x === 4 ? (s.downward ? 7 : 0) : nextY;
+        const move = target < s.rightPaddle ? -1 : target >= s.rightPaddle + length ? 1 : 0;
+        s.rightPaddle = clamp(s.rightPaddle + move, 0, 8 - length);
       }
       if (!shared && !s.rightward && s.x < 4) {
-        s.rightPaddle += Math.sign(3 - s.rightPaddle);
+        const home = (8 - length) >> 1;
+        s.rightPaddle += Math.sign(home - s.rightPaddle);
       }
       if (nextX > 0 && nextX < 7) {
         s.x = nextX;
         s.y = nextY;
       } else {
         const paddle = s.rightward ? s.rightPaddle : s.leftPaddle;
-        const reach = shared || !s.rightward ? length : 2;
-        if (nextY >= paddle && nextY < paddle + reach) {
+        if (nextY >= paddle && nextY < paddle + length) {
           s.rightward ^= 1;
           s.x = clamp(nextX, 1, 6);
           s.y = nextY;
-          const hit = 2 * (nextY - paddle) - (reach - 1);
+          const hit = 2 * (nextY - paddle) - (length - 1);
           if (hit) s.downward = Number(hit > 0);
           if (rally) {
             const returns = Math.min(255, streak + 1);
             s.leftScore = returns & 15;
             s.rightScore = returns >> 4;
           } else if (s.competitive) s.streak = Math.min(20, streak + 1);
+          else if (!s.rightward) s.streak = committed ? 0 : streak + 1;
         } else {
           s.phase = 1;
           s.divider = s.fraction = 0;
+          s.streak = 0;
           if (shared) s.leftPaddle = s.rightPaddle = (8 - length) >> 1;
           if (rally) {
             s.jingle = s.leftScore || s.rightScore ? 0 : RALLY_READY;
@@ -230,9 +242,8 @@
           tennisCornerScore(s.rightScore, true, compact);
       }
       const length = paddleLength(s);
-      const rightLength = s.rally || s.competitive ? length : 2;
       return line(0, Math.min(s.leftPaddle, 8 - length), length, true) |
-        line(7, Math.min(s.rightPaddle, 8 - rightLength), rightLength, true) | pixel(s.x, s.y);
+        line(7, Math.min(s.rightPaddle, 8 - length), length, true) | pixel(s.x, s.y);
     },
     readout(word) {
       const s = pongRAM.unpack(word);
@@ -300,17 +311,18 @@
     alternateManual: "Cross an edge to reappear on the other side. Eat the lone dot, grow to 16 segments, and avoid your tail.",
     mode(word) { return snakeRAM.unpack(word).wrap; },
     restart(word) { return snakeBoot[this.mode(word)]; },
-    next(word, held, pressed) {
+    next(word, held, pressed, tick = true) {
       const s = snakeRAM.unpack(word);
       if ((pressed & I.mode) || !s.initialized) return snakeBoot[switchPosition(held)];
       if (s.phase) {
         if (pressed & I.a) return this.restart(word);
-        if (!s.pending) return word;
+        if (!tick || !s.pending) return word;
         s.pending = 0;
         return snakeRAM.pack(s);
       }
       const turn = directions.findIndex(mask => Boolean(((pressed & 15) || held) & mask));
       if (turn !== -1 && turn !== ((s.heading + 2) & 3)) s.pending = turn;
+      if (!tick) return snakeRAM.pack(s);
       s.divider++;
       if (s.divider < difficulty(held)) return snakeRAM.pack(s);
       s.divider = 0;
@@ -382,12 +394,12 @@
     alternateManual: "Use ← / → and press Z to launch. Each paddle return shifts the top row right and the bottom row left. Bricks wrap at either end.",
     mode(word) { return breakoutRAM.unpack(word).shifting; },
     restart(word) { return breakoutBoot(this.mode(word), clamp(breakoutRAM.unpack(word).startingLives || 3, 1, 5)); },
-    next(word, held, pressed) {
+    next(word, held, pressed, tick = true) {
       const s = breakoutRAM.unpack(word);
       if ((pressed & I.mode) || !s.initialized) return breakoutBoot(switchPosition(held), difficulty(held));
       if (s.phase >= 2) {
         if (pressed & I.a) return this.restart(word);
-        if (!s.jingle) return word;
+        if (!tick || !s.jingle) return word;
         s.jingle = s.jingle < RONDO_ALLA_TURCA.length ? s.jingle + 1 : 0;
         return breakoutRAM.pack(s);
       }
@@ -400,6 +412,7 @@
         if (pressed & I.a) s.phase = 0;
         return breakoutRAM.pack(s);
       }
+      if (!tick) return breakoutRAM.pack(s);
       s.divider ^= 1;
       if (s.divider) return breakoutRAM.pack(s);
       if (s.x === 0) s.rightward = 1;
@@ -629,7 +642,7 @@
     alternateManual: "Stack dominoes, straight and bent triples, and single-square plugs. The controls are the same and gravity stays steady.",
     mode(word) { return dropRAM.unpack(word).mini; },
     restart(word) { return dropBoot[this.mode(word)]; },
-    next(word, held, pressed) {
+    next(word, held, pressed, tick = true) {
       const s = dropRAM.unpack(word);
       if ((pressed & I.mode) || !s.initialized) return dropBoot[switchPosition(held)];
       if (s.gameOver) return pressed & I.a ? this.restart(word) : word;
@@ -654,6 +667,7 @@
       if (pressed & I.a) {
         while (fits(s.x, s.y + 1, s.rotation)) s.y++;
       } else {
+        if (!tick && !(pressed & I.down)) return dropRAM.pack(s);
         s.divider++;
         const acceleration = s.mini ? 0 : Math.floor(s.cleared / 5);
         const interval = Math.max(1, difficulty(held) + 1 - acceleration);
