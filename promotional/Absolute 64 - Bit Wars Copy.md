@@ -1,8 +1,8 @@
 # Absolute 64 · Holiday 1996
 
-## See every bit.
+## All 64. All at once.
 
-Atari put 64 bits on a bus. We put 64 bits in the CPU.
+Atari put 64 bits on a bus. We put 64 bits in the CPU. With **Octabyte Surge Processing**, the entire writable memory moves in a single transfer.
 
 Nintendo put 64 on the box. We put all 64 on the screen. Count ’em.
 
