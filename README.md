@@ -55,7 +55,7 @@ Block Drop saves a bit by packing the column and gravity timer together. Five co
 
 ## Browser frontend
 
-[![Absolute 64 emulator with Tennis ready to serve, all five cartridges, and the 64-bit memory monitor](docs/emulator.png)](https://imperishableneet.github.io/absolute-64/)
+[![Absolute 64 emulator with Tennis ready to serve, all five cartridges, the 64-bit memory monitor, and the open Tennis instruction leaflet below the machine](docs/emulator.png)](https://imperishableneet.github.io/absolute-64/)
 
 The frontend is **skeuomorphic and diegetic**. You operate the simulated hardware directly. Drag a cartridge into the slot, slide the switches on the case and press the molded controls. In two-player Tennis, the D-pad controls whichever paddle is receiving the ball. The operating instructions advise passing the entire machine after each hit.
 
