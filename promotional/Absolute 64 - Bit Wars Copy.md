@@ -2,9 +2,7 @@
 
 ## 64 bits. All 64. All at once.
 
-Atari put 64 bits on a bus. We put 64 bits in the CPU. With **Octabyte Surge Processing**, the entire writable memory moves in a single transfer.
-
-Nintendo put 64 on the box. We put all 64 on the screen. Count ’em.
+Atari gives you a 64-bit bus. Nintendo gives you a 64-bit processor. Absolute 64 lets you inspect all 64 bits personally. **Octabyte Surge Processing** moves the entire writable memory in one transfer. Lift out the cartridge and count them yourself.
 
 **ABSOLUTE 64**
 
