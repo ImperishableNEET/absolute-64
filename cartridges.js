@@ -18,7 +18,7 @@
   const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
-  const scoreDigits = ["75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717"];
+  const scoreDigits = ["75557", "26227", "71747", "71717", "55711", "74717", "34757", "71111", "75257", "75716"];
   const compactTennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
   // Each character encodes one row, most significant pixel first.
   const narrowDigits = ["33333", "11111", "31323", "31313", "33311",
@@ -52,8 +52,8 @@
       }
     }
     // Drop the last digit when one gap is needed. When all eight columns
-    // carry ink, offset the middle digit instead.
-    const tops = spare === -2 ? [0, 3, 0] : spare === -1 ? [0, 0, 3] : [1, 1, 1];
+    // carry ink, raise the middle digit above its neighbors.
+    const tops = spare === -2 ? [3, 0, 3] : spare === -1 ? [0, 0, 3] : [1, 1, 1];
     let left = Math.max(0, Math.floor(spare / 2));
     let pattern = 0n;
     for (let i = 0; i < digits.length; i++) {
