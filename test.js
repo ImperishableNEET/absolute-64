@@ -123,7 +123,7 @@ test("Tennis renders scores from the latch between serves and returns to the cou
   const rallyTwelve = pong.layout.pack({ ...waiting, leftScore: 12, rally: 1 });
   assert.deepEqual(rows(rallyTwelve), [
     "........", ".#..###.", "##....#.", ".#..###.",
-    ".#..#...", "###.###.", "........", "........"
+    ".#..#...", ".#..#...", "###.###.", "........"
   ]);
   const served = pong.next(rallyScore, INPUT.a, INPUT.a);
   assert.match(pong.readout(served), /^RALLY 0/);
@@ -136,6 +136,10 @@ test("Rally distinguishes every count, widens looped digits and lights the middl
   }));
   const scores = Array.from({ length: 255 }, (_, i) => display(i + 1));
   assert.equal(new Set(scores).size, 255);
+  for (const score of scores.slice(0, 99)) {
+    assert.equal(score & 0xff000000000000ffn, 0n);
+    for (let y = 1; y <= 6; y++) assert.ok(score & (255n << BigInt(y * 8)));
+  }
   assert.ok(display(223) & pixel(6, 3));
   for (const n of [218, 219]) {
     assert.equal((display(n) >> 16n) & 255n, 0b10101010n);
@@ -171,7 +175,7 @@ test("Snake, Block Drop and Brick Breaker score from the existing register", () 
     const miss = breakout.layout.pack({initialized: 1, shifting: mode, bricks: 3,
       lives: 3, x: 1, y: 6, downward: 1, paddle: 4, divider: 1});
     const waiting = breakout.next(miss, 0, 0);
-    assert.equal(breakout.video(waiting), score(10) | pixel(2, 7) | pixel(4, 7));
+    assert.equal(breakout.video(waiting), (score(10) << 8n) | pixel(2, 0) | pixel(4, 0));
     assert.equal(breakout.next(waiting, INPUT.left, 0), waiting);
     const aim = breakout.next(waiting, INPUT.left, INPUT.left);
     assert.equal(breakout.layout.unpack(aim).phase, 1);

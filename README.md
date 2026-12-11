@@ -26,7 +26,7 @@ Tennis starts in **CPU** mode. Use the upper or lower half of the paddle to aim 
 
 After a point, the LEDs show your score in the upper left and the CPU’s in the lower right until you serve again. In Rally, a miss ends the streak and shows the return count if you made at least one return. The digits are stored in cartridge ROM and drawn from the existing score bits.
 
-Growing Snake shows your final length after the ending beeps. Block Drop shows rows cleared when the stack jams, up to 15. Brick Breaker shows bricks cleared after a miss or a win, with one dot along the bottom for each remaining life. Tap left or right to aim again, or press Z to launch.
+Growing Snake shows your final length after the ending beeps. Block Drop shows rows cleared when the stack jams, up to 15. Brick Breaker shows bricks cleared after a miss or a win. The top row shows one dot per remaining life, with a blank row separating the dots from the score. Tap left or right to aim again, or press Z to launch.
 
 The side panel has three switches for power, sound, and game mode. Inserting Brick Breaker returns the emulator’s mode switch to Fixed Wall. Other cartridges inherit the switch position. Flipping the switch starts a fresh match in Tennis, Growing Snake, Block Drop, and Brick Breaker. Each uses one register bit for its mode. Cellular Automaton reads the switch directly when it advances the current board, leaving all 64 bits available for cells. Pause and single-step are in the emulator’s memory panel.
 

@@ -19,6 +19,7 @@
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
   const scoreDigits = ["75557", "26227", "71747", "71717", "55711", "74717", "34757", "71111", "75257", "75716"];
+  const tallDigits = ["755557", "262227", "717447", "717117", "555711", "747117", "347557", "711111", "752557", "755716"];
   const compactTennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
   // Each character encodes one row, most significant pixel first.
   const narrowDigits = ["33333", "11111", "31323", "31313", "33311",
@@ -35,10 +36,10 @@
   }
 
   function centeredScore(value) {
-    if (value < 10) return drawDigit(scoreDigits[value], 3, 2, 1);
+    if (value < 10) return drawDigit(tallDigits[value], 3, 2, 1);
     if (value < 100) {
-      return drawDigit(scoreDigits[Math.floor(value / 10)], 3, 0, 1) |
-        drawDigit(scoreDigits[value % 10], 3, 4, 1);
+      return drawDigit(tallDigits[Math.floor(value / 10)], 3, 0, 1) |
+        drawDigit(tallDigits[value % 10], 3, 4, 1);
     }
 
     const digits = String(value).split("");
@@ -406,8 +407,10 @@
       const s = breakoutRAM.unpack(word);
       if (!s.initialized) return 0n;
       if (s.phase >= 2 || (s.phase === 1 && s.divider)) {
-        let score = centeredScore(12 - population(BigInt(s.bricks)));
-        for (let i = 0; i < s.lives; i++) score |= pixel(2 + 2 * i, 7);
+        const cleared = 12 - population(BigInt(s.bricks));
+        // Shift the six-row number down one row, leaving a gap under the lives.
+        let score = centeredScore(cleared) << 8n;
+        for (let i = 0; i < s.lives; i++) score |= pixel(2 + 2 * i, 0);
         return score;
       }
       let image = line(Math.min(s.paddle, 5), 7, 3, false) | pixel(s.x, s.y);
