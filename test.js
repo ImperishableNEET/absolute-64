@@ -117,7 +117,7 @@ test("Tennis renders scores from the latch between serves and returns to the cou
     "..##.#.#", "...#.#.#", "...#.#.#", "...#.###"
   ]);
   assert.deepEqual(rows(rallyScore), [
-    "........", "##.##.##", ".#.#..#.", "#..##.##",
+    "........", "##.##.##", ".#.#..#.", "##.##.##",
     "#...#..#", "##.##.##", "........", "........"
   ]);
   const rallyTwelve = pong.layout.pack({ ...waiting, leftScore: 12, rally: 1 });
@@ -128,6 +128,41 @@ test("Tennis renders scores from the latch between serves and returns to the cou
   const served = pong.next(rallyScore, INPUT.a, INPUT.a);
   assert.match(pong.readout(served), /^RALLY 0/);
   assert.equal(pong.video(served), pong.video(pong.boot));
+});
+
+test("Rally distinguishes every count, widens looped digits and lights the middle of 3", () => {
+  const display = n => pong.video(pong.layout.pack({
+    initialized: 1, rally: 1, phase: 1, leftScore: n & 15, rightScore: n >> 4
+  }));
+  const scores = Array.from({ length: 255 }, (_, i) => display(i + 1));
+  assert.equal(new Set(scores).size, 255);
+  assert.ok(display(223) & pixel(6, 3));
+  for (const n of [218, 219]) {
+    assert.equal((display(n) >> 16n) & 255n, 0b10101010n);
+    assert.equal((display(n) >> 24n) & 255n, 0b11101011n);
+  }
+  assert.ok(display(188) & pixel(7, 7));
+});
+
+test("Snake, Block Drop and Brick Breaker score from the existing register", () => {
+  const score = n => pong.video(pong.layout.pack({
+    initialized: 1, rally: 1, phase: 1, leftScore: n & 15, rightScore: n >> 4
+  }));
+  for (const mode of [0, 1]) {
+    const win = snake.layout.pack({initialized: 1, wrap: mode, phase: 2, lengthMinusOne: 15});
+    assert.equal(snake.video(win), score(16));
+    const jam = blockDrop.layout.pack({initialized: 1, mini: mode, gameOver: 1, cleared: 15});
+    assert.equal(blockDrop.video(jam), score(15));
+    const miss = breakout.layout.pack({initialized: 1, shifting: mode, bricks: 3,
+      lives: 3, x: 1, y: 6, downward: 1, paddle: 4, divider: 1});
+    const waiting = breakout.next(miss, 0, 0);
+    assert.equal(breakout.video(waiting), score(10) | pixel(2, 7) | pixel(4, 7));
+    assert.equal(breakout.next(waiting, INPUT.left, 0), waiting);
+    const aim = breakout.next(waiting, INPUT.left, INPUT.left);
+    assert.equal(breakout.layout.unpack(aim).phase, 1);
+    assert.ok(breakout.video(aim) & pixel(3, 7));
+    assert.equal(breakout.layout.unpack(breakout.next(waiting, INPUT.a, INPUT.a)).phase, 0);
+  }
 });
 
 test("Growing Snake grows after eating, refuses reverse, and detects walls", () => {

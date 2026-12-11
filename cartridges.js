@@ -18,33 +18,60 @@
   const FUR_ELISE = Object.freeze([76, 75, 76, 75, 76, 71, 74, 72, 69]);
   const RONDO_ALLA_TURCA = Object.freeze([71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76]);
 
-  const tennisDigits = ["75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717"];
+  const scoreDigits = ["75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717"];
   const compactTennisDigits = ["757", "262", "367", "737", "571", "637", "657", "712", "727", "731"];
-  const rallyDigits = ["35553", "13111", "31223", "31113", "55311",
-    "32313", "32353", "31111", "35353", "35313"];
-  function tennisNumber(value, top, width, digits, left) {
-    const number = String(value);
-    const blankColumns = 8 - (number.length * (width + 1) - 1);
-    const start = left ?? Math.floor(blankColumns / 2);
+  // Each character encodes one row, most significant pixel first.
+  const narrowDigits = ["33333", "11111", "31323", "31313", "33311",
+    "32313", "32333", "31111", "33333", "33313"];
+
+  function drawDigit(rows, width, left, top) {
     let pattern = 0n;
-    for (let index = 0; index < number.length; index++) {
-      const digit = digits[Number(number[index])];
-      for (let y = 0; y < digit.length; y++) {
-        for (let x = 0; x < width; x++) {
-          if (Number(digit[y]) & (1 << (width - 1 - x))) {
-            pattern |= pixel(start + index * (width + 1) + x, top + y);
-          }
-        }
+    for (let y = 0; y < rows.length; y++) {
+      for (let x = 0; x < width; x++) {
+        if (Number(rows[y]) & (1 << (width - 1 - x))) pattern |= pixel(left + x, top + y);
       }
     }
     return pattern;
   }
 
+  function centeredScore(value) {
+    if (value < 10) return drawDigit(scoreDigits[value], 3, 2, 1);
+    if (value < 100) {
+      return drawDigit(scoreDigits[Math.floor(value / 10)], 3, 0, 1) |
+        drawDigit(scoreDigits[value % 10], 3, 4, 1);
+    }
+
+    const digits = String(value).split("");
+    const widths = digits.map(digit => digit === "1" ? 1 : 2);
+    // Reserve two gaps. Spend spare columns on closed loops first.
+    let spare = 6 - widths[0] - widths[1] - widths[2];
+    for (const priority of ["89", "06", "23457"]) {
+      for (let i = 1; i <= 2; i++) {
+        if (!priority.includes(digits[i])) continue;
+        if (spare > 0 || priority === "89") {
+          widths[i] = 3;
+          spare--;
+        }
+      }
+    }
+    // When the final 8 or 9 needs the last gap, drop it three rows.
+    const stagger = spare < 0;
+    let left = Math.max(0, Math.floor(spare / 2));
+    let pattern = 0n;
+    for (let i = 0; i < digits.length; i++) {
+      const rows = widths[i] === 3 ? scoreDigits : narrowDigits;
+      const top = stagger ? (i === 2 ? 3 : 0) : 1;
+      pattern |= drawDigit(rows[digits[i]], widths[i], left, top);
+      left += widths[i] + (stagger && i === 1 ? 0 : 1);
+    }
+    return pattern;
+  }
+
   function tennisCornerScore(score, bottom, compact) {
-    const digits = compact ? compactTennisDigits : tennisDigits;
+    const digits = compact ? compactTennisDigits : scoreDigits;
     const top = bottom ? 8 - digits[0].length : 0;
     const units = bottom ? 5 : score >= 10 ? 2 : 0;
-    const pattern = tennisNumber(score % 10, top, 3, digits, units);
+    const pattern = drawDigit(digits[score % 10], 3, units, top);
     if (score < 10) return pattern;
 
     // A one-column tens digit leaves a dark column before the three-column units digit.
@@ -155,9 +182,7 @@
       if (s.phase && (s.leftScore || s.rightScore)) {
         if (s.rally) {
           const returns = (s.rightScore << 4) | s.leftScore;
-          return returns < 100
-            ? tennisNumber(returns, 1, 3, tennisDigits)
-            : tennisNumber(returns, 1, 2, rallyDigits);
+          return centeredScore(returns);
         }
         // Two five-column scores would overlap on the middle two rows at full height.
         const compact = s.leftScore >= 10 && s.rightScore >= 10;
@@ -276,6 +301,7 @@
     video(word) {
       const s = snakeRAM.unpack(word);
       if (!s.initialized) return 0n;
+      if (s.phase && !s.pending) return centeredScore(s.lengthMinusOne + 1);
       const food = s.phase === 2 ? 0n : spot(s.food);
       return snakeBody(s).reduce((image, cell) => image | spot(cell), food);
     },
@@ -317,8 +343,10 @@
         s.jingle = s.jingle < RONDO_ALLA_TURCA.length ? s.jingle + 1 : 0;
         return breakoutRAM.pack(s);
       }
+      if (s.phase === 1 && s.divider && !(pressed & (I.left | I.right | I.a))) return word;
       s.paddle = clamp(s.paddle + axis(held, I.right, I.left), 0, 5);
       if (s.phase === 1) {
+        s.divider = 0;
         s.x = s.paddle + 1;
         s.y = 6;
         if (pressed & I.a) s.phase = 0;
@@ -354,6 +382,8 @@
         } else {
           s.lives = Math.max(0, s.lives - 1);
           s.phase = s.lives ? 1 : 3;
+          // While waiting to launch, the idle ball clock flags the score display.
+          s.divider = 1;
           s.downward = 0;
           x = s.paddle + 1;
           y = 6;
@@ -378,6 +408,11 @@
     video(word) {
       const s = breakoutRAM.unpack(word);
       if (!s.initialized) return 0n;
+      if (s.phase >= 2 || (s.phase === 1 && s.divider)) {
+        let score = centeredScore(12 - population(BigInt(s.bricks)));
+        for (let i = 0; i < s.lives; i++) score |= pixel(2 + 2 * i, 7);
+        return score;
+      }
       let image = line(Math.min(s.paddle, 5), 7, 3, false) | pixel(s.x, s.y);
       for (let bit = 0; bit < 12; bit++) {
         if (s.bricks & (1 << bit)) image |= pixel(1 + bit % 6, Math.floor(bit / 6));
@@ -387,6 +422,9 @@
     readout(word) {
       const s = breakoutRAM.unpack(word);
       if (!s.initialized) return "REGISTER CLEARED";
+      if (s.phase === 1 && s.divider) {
+        return `LIVES ${s.lives}  /  ${12 - population(BigInt(s.bricks))} CLEARED  ·  ← → AIM · Z TO LAUNCH`;
+      }
       const status = ["IN PLAY", "Z TO LAUNCH", "CLEARED · Z TO RESTART", "GAME OVER · Z TO RESTART"][s.phase];
       return `LIVES ${s.lives}  /  BRICKS ${population(BigInt(s.bricks))}  ·  ${status}`;
     }
@@ -568,8 +606,8 @@
     video(word) {
       const s = dropRAM.unpack(word);
       if (!s.initialized) return 0n;
-      const active = s.gameOver ? 0n : dropFootprint(s);
-      const board = BigInt(s.board) | active;
+      if (s.gameOver) return centeredScore(s.cleared);
+      const board = BigInt(s.board) | dropFootprint(s);
       let image = pixel(0, 0) | pixel(6, 0) | pixel(0, 7) | pixel(6, 7);
       for (let y = 0; y < WELL_HEIGHT; y++) {
         const row = (board >> BigInt(y * WELL_WIDTH)) & FULL_ROW;
