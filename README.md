@@ -2,6 +2,8 @@
 
 **Absolute 64 is a browser-based emulator for a tabletop arcade machine that never existed.** Its fictional manufacturer, Torment Nexus, LLC, took the 1990s bit wars a little too seriously. In 1996, it built a 64-bit console with exactly 64 bits of writable memory in the entire machine.
 
+In the fictional development history, Torment Nexus, LLC was the independent second-party studio behind *Theseus*, the planned flagship for the N32. When the console was cancelled, the studio kept its early Field Station 32 development kits. Its programmers used EVERYBIT on their in-house Unix and DOS tool disks in 1995 to write the Absolute 64 launch cartridges. The eight-byte tabletop machine reached stores for the 1996 holiday season. [Field Station 32](https://github.com/ImperishableNEET/field-station-32)
+
 [**Play in your browser**](https://imperishableneet.github.io/absolute-64/) · [Controls and game modes](PLAYING.md) · [Cartridge source](cartridges.js)
 
 <p align="center">
